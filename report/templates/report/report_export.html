@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SW Qualification Test Report</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 0.88rem; color: #212529; background: #f1f3f5; }
+    .rpt-page { max-width: 1100px; margin: 0 auto; padding: 24px 20px 60px; }
+
+    /* Cover */
+    .rpt-cover { background: #1a2a4a; color: #fff; border-radius: 8px; padding: 36px 40px 28px; margin-bottom: 28px; }
+    .rpt-cover h1 { font-size: 1.65rem; font-weight: 700; margin-bottom: 4px; }
+    .rpt-cover .sub { font-size: 0.9rem; color: #a8bcd4; margin-bottom: 20px; }
+    .rpt-meta-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px 24px; border-top: 1px solid #2e4570; padding-top: 18px; margin-top: 20px; }
+    .rpt-meta-item label { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #7a9cc5; display: block; margin-bottom: 2px; }
+    .rpt-meta-item span { font-size: 0.85rem; color: #e8f0fa; }
+
+    /* Release badge */
+    .rpt-status { display: inline-flex; align-items: center; gap: 8px; padding: 8px 18px; border-radius: 20px; font-weight: 700; font-size: 0.95rem; }
+    .rpt-status-G { background: #d4edda; color: #0C6B37; border: 2px solid #0C6B37; }
+    .rpt-status-Y { background: #fff3cd; color: #856404; border: 2px solid #F8B324; }
+    .rpt-status-R { background: #f8d7da; color: #BC2023; border: 2px solid #BC2023; }
+
+    /* Sections */
+    .rpt-section { margin-top: 32px; margin-bottom: 12px; }
+    .rpt-section h2 { font-size: 1.05rem; font-weight: 700; color: #1a2a4a; border-left: 4px solid #1a2a4a; padding-left: 10px; margin-bottom: 2px; }
+    .rpt-section p { font-size: 0.82rem; color: #6c757d; margin-top: 2px; padding-left: 14px; }
+
+    /* Stat cards */
+    .rpt-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
+    .rpt-stat-card { background: #fff; border: 1px solid #dee2e6; border-radius: 8px; padding: 16px; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+    .rpt-stat-card .num { font-size: 2.2rem; font-weight: 700; line-height: 1; }
+    .rpt-stat-card .lbl { font-size: 0.72rem; color: #6c757d; margin-top: 4px; }
+    .c-total { border-top: 4px solid #1a2a4a; } .c-total .num { color: #1a2a4a; }
+    .c-pass  { border-top: 4px solid #0C6B37; } .c-pass  .num { color: #0C6B37; }
+    .c-fail  { border-top: 4px solid #BC2023; } .c-fail  .num { color: #BC2023; }
+    .c-nores { border-top: 4px solid #F8B324; } .c-nores .num { color: #856404; }
+
+    /* Charts */
+    .rpt-charts { display: grid; grid-template-columns: 1fr 2fr; gap: 16px; margin-bottom: 24px; }
+    .rpt-chart-box { background: #fff; border: 1px solid #dee2e6; border-radius: 8px; padding: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+    .rpt-chart-box h6 { font-size: 0.8rem; font-weight: 700; color: #1a2a4a; margin-bottom: 12px; }
+
+    /* Module cards */
+    .rpt-modules { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin-bottom: 28px; }
+    .rpt-mod-card { background: #fff; border: 1px solid #dee2e6; border-radius: 8px; padding: 14px 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); border-left: 5px solid #dee2e6; }
+    .mod-G { border-left-color: #0C6B37 !important; }
+    .mod-Y { border-left-color: #F8B324 !important; }
+    .mod-R { border-left-color: #BC2023 !important; }
+    .rpt-mod-card h6 { font-size: 0.82rem; font-weight: 700; color: #1a2a4a; margin-bottom: 8px; }
+    .rpt-mod-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .rpt-mod-pills span { font-size: 0.7rem; padding: 2px 8px; border-radius: 10px; font-weight: 600; }
+    .pill-pass  { background: #d4edda; color: #0C6B37; }
+    .pill-fail  { background: #f8d7da; color: #BC2023; }
+    .pill-nores { background: #fff3cd; color: #856404; }
+
+    /* Info table */
+    .rpt-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin-bottom: 16px; }
+    .rpt-table th { background: #1a2a4a; color: #fff; padding: 7px 10px; text-align: left; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+    .rpt-table td { padding: 7px 10px; border-bottom: 1px solid #dee2e6; vertical-align: top; }
+    .rpt-table tr:nth-child(even) td { background: #f8f9fa; }
+    .rpt-table tr:last-child td { border-bottom: none; }
+
+    /* Accordion */
+    .acc-wrap { background: #fff; border: 1px solid #dee2e6; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); overflow: hidden; }
+    .acc-toolbar { background: #1a2a4a; color: #fff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .acc-toolbar > span { font-weight: 700; font-size: 0.88rem; }
+    .acc-controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    .acc-item { border-bottom: 1px solid #dee2e6; }
+    .acc-item:last-child { border-bottom: none; }
+    .acc-item.verdict-Passed   .acc-header { border-left: 5px solid #0C6B37; }
+    .acc-item.verdict-Failed   .acc-header { border-left: 5px solid #BC2023; }
+    .acc-item.verdict-NoResult .acc-header { border-left: 5px solid #F8B324; }
+
+    .acc-header { display: flex; align-items: flex-start; gap: 10px; padding: 10px 14px; cursor: pointer; background: #f8f9fa; user-select: none; transition: background 0.15s; }
+    .acc-header:hover { background: #e9ecef; }
+    .acc-counter { font-size: 0.72rem; color: #6c757d; min-width: 28px; text-align: right; padding-top: 3px; flex-shrink: 0; }
+
+    .acc-left { display: flex; flex-direction: column; gap: 3px; flex: 0 0 200px; min-width: 0; }
+    .acc-id   { font-weight: 700; font-size: 0.85rem; color: #1a2a4a; }
+    .acc-name { font-size: 0.78rem; color: #555; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .acc-middle { display: flex; flex-direction: column; gap: 4px; flex: 1 1 auto; min-width: 0; padding: 0 8px; }
+    .acc-meta-row { display: flex; align-items: baseline; gap: 5px; min-width: 0; }
+    .acc-meta-label { font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #6c757d; white-space: nowrap; flex-shrink: 0; }
+    .acc-meta-value { font-size: 0.78rem; color: #333; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .acc-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; margin-left: auto; }
+    .acc-badge { font-size: 0.75rem; padding: 3px 10px; border-radius: 12px; white-space: nowrap; font-weight: 600; }
+    .badge-Passed   { background: #d4edda; color: #0C6B37; }
+    .badge-Failed   { background: #f8d7da; color: #BC2023; }
+    .badge-NoResult { background: #fff3cd; color: #856404; }
+    .acc-chevron { transition: transform 0.25s; color: #6c757d; font-size: 0.85rem; flex-shrink: 0; }
+    .acc-header.open .acc-chevron { transform: rotate(180deg); }
+
+    .acc-body { display: none; padding: 16px 18px; background: #fff; border-top: 1px solid #dee2e6; }
+    .acc-body.show { display: block; }
+
+    .acc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px 20px; }
+    .acc-field label { font-size: 0.68rem; font-weight: 700; color: #6c757d; text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 2px; display: block; }
+    .acc-field span  { font-size: 0.83rem; color: #212529; word-break: break-word; }
+    .acc-field.full-width { grid-column: 1 / -1; }
+    .acc-actions { margin-top: 14px; display: flex; gap: 8px; padding-top: 12px; border-top: 1px solid #f0f0f0; }
+
+    @media (max-width: 900px) { .rpt-stats { grid-template-columns: repeat(2,1fr); } }
+    @media (max-width: 768px) { .rpt-charts { grid-template-columns: 1fr; } .acc-middle { display: none; } .acc-left { flex: 1 1 auto; } }
+    @media print {
+      body { background: #fff; }
+      .acc-controls, .acc-actions { display: none !important; }
+      .acc-body { display: block !important; }
+      .acc-chevron { display: none; }
+    }
+  </style>
+</head>
+<body>
+<div class="rpt-page">
+
+  <!-- ══ COVER ══ -->
+  <div class="rpt-cover">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+      <div>
+        <h1>SW Qualification Test Report</h1>
+        <div class="sub">System Test Plan &mdash; Release Recommendation Summary &middot; Component: EBS_L2_SYSP_RM</div>
+      </div>
+      <div class="text-end">
+        <div style="font-size:0.7rem;color:#7a9cc5;margin-bottom:6px;">Overall Release Status</div>
+        {% if overall_status == 'G' %}
+          <span class="rpt-status rpt-status-G">&#9989; G &mdash; Positive</span>
+          <div style="font-size:0.72rem;color:#a8bcd4;margin-top:6px;">Available with positive results</div>
+        {% elif overall_status == 'Y' %}
+          <span class="rpt-status rpt-status-Y">&#9888; Y &mdash; With Restrictions</span>
+          <div style="font-size:0.72rem;color:#a8bcd4;margin-top:6px;">Available with restrictions</div>
+        {% else %}
+          <span class="rpt-status rpt-status-R">&#10060; R &mdash; Negative</span>
+          <div style="font-size:0.72rem;color:#a8bcd4;margin-top:6px;">Not available &mdash; correction unknown</div>
+        {% endif %}
+      </div>
+    </div>
+    <div class="rpt-meta-grid">
+      <div class="rpt-meta-item"><label>Product</label><span>System Test Plan</span></div>
+      <div class="rpt-meta-item"><label>Version</label><span>1.0</span></div>
+      <div class="rpt-meta-item"><label>Document State</label><span>Released</span></div>
+      <div class="rpt-meta-item"><label>Test Level</label><span>SYS.5 &mdash; System Qualification</span></div>
+      <div class="rpt-meta-item"><label>Test Environments</label><span>SIL &mdash; HIL &mdash; Vehicle (VIL)</span></div>
+      <div class="rpt-meta-item"><label>Total Requirements</label><span>{{ total }}</span></div>
+      <div class="rpt-meta-item"><label>Overall Verdict</label>
+        <span>{% if overall_status == 'G' %}Positive{% elif overall_status == 'Y' %}With Restrictions{% else %}Negative{% endif %}</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ 1. SUMMARY ══ -->
+  <div class="rpt-section">
+    <h2>1. Test Results Summary</h2>
+    <p>Overall verdict distribution across all requirements and test cases.</p>
+  </div>
+  <div class="rpt-stats">
+    <div class="rpt-stat-card c-total"><div class="num">{{ total }}</div><div class="lbl">Total Requirements</div></div>
+    <div class="rpt-stat-card c-pass" ><div class="num">{{ passed }}</div><div class="lbl">&#9989; Passed</div></div>
+    <div class="rpt-stat-card c-fail" ><div class="num">{{ failed }}</div><div class="lbl">&#10060; Failed</div></div>
+    <div class="rpt-stat-card c-nores"><div class="num">{{ no_result }}</div><div class="lbl">&#11036; No Result</div></div>
+  </div>
+
+  <!-- ══ 2. CHARTS ══ -->
+  <div class="rpt-section"><h2>2. Verdict Distribution</h2></div>
+  <div class="rpt-charts">
+    <div class="rpt-chart-box"><h6>Overall Distribution</h6><canvas id="overallChart"></canvas></div>
+    <div class="rpt-chart-box"><h6>Verdict by Module</h6><canvas id="moduleChart"></canvas></div>
+  </div>
+
+  <!-- ══ 3. MODULE STATUS — uses existing `modules` variable from view ══ -->
+  <div class="rpt-section">
+    <h2>3. Module Release Status</h2>
+    <p>Release status per module (R = Negative, Y = With Restrictions, G = Positive).</p>
+  </div>
+  <div class="rpt-modules">
+    {% for m in modules %}
+    <div class="rpt-mod-card {% if m.failed > 0 %}mod-R{% elif m.no_result > 0 %}mod-Y{% else %}mod-G{% endif %}">
+      <h6>{{ m.module|default:"&mdash;" }}</h6>
+      <div class="rpt-mod-pills">
+        <span class="pill-pass">Passed: {{ m.passed }}</span>
+        <span class="pill-fail">Failed: {{ m.failed }}</span>
+        <span class="pill-nores">NoResult: {{ m.no_result }}</span>
+      </div>
+      <div class="rpt-mod-status {% if m.failed > 0 %}text-danger{% elif m.no_result > 0 %}text-warning{% else %}text-success{% endif %}">
+        {% if m.failed > 0 %}&#128308; R &mdash; Negative
+        {% elif m.no_result > 0 %}&#127937; Y &mdash; With Restrictions
+        {% else %}&#128994; G &mdash; Positive
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- ══ 4. DOCUMENT INFO ══ -->
+  <div class="rpt-section"><h2>4. Document Information</h2></div>
+  <table class="rpt-table">
+    <tbody>
+      <tr><td style="width:220px;font-weight:600;">Product</td><td>System Test Plan</td></tr>
+      <tr><td style="font-weight:600;">Version</td><td>1.0</td></tr>
+      <tr><td style="font-weight:600;">Document State</td><td>Released</td></tr>
+      <tr><td style="font-weight:600;">Filing</td><td>HEP:SCM: /Eng_System/60_Test/10_Planning/&lt;Project&gt;SYS-TP.docx</td></tr>
+      <tr><td style="font-weight:600;">Test Level</td><td>SYS.5 &mdash; System Qualification Test (VDA Automotive SPICE)</td></tr>
+      <tr><td style="font-weight:600;">Test Environments</td><td>SIL &mdash; HIL &mdash; Vehicle (VIL)</td></tr>
+      <tr><td style="font-weight:600;">Total Requirements</td><td>{{ total }}</td></tr>
+      <tr><td style="font-weight:600;">Passed</td><td>{{ passed }}</td></tr>
+      <tr><td style="font-weight:600;">Failed</td><td>{{ failed }}</td></tr>
+      <tr><td style="font-weight:600;">No Result</td><td>{{ no_result }}</td></tr>
+      <tr><td style="font-weight:600;">Overall Release Status</td>
+        <td>
+          {% if overall_status == 'G' %}<span style="color:#0C6B37;font-weight:700;">&#9989; G &mdash; Positive</span>
+          {% elif overall_status == 'Y' %}<span style="color:#856404;font-weight:700;">&#9888; Y &mdash; With Restrictions</span>
+          {% else %}<span style="color:#BC2023;font-weight:700;">&#10060; R &mdash; Negative</span>
+          {% endif %}
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- ══ 5. TEST ROLES ══ -->
+  <div class="rpt-section"><h2>5. Test Roles &amp; Responsibilities</h2></div>
+  <table class="rpt-table">
+    <thead><tr><th>Role</th><th>Abbreviation</th><th>Responsibility</th></tr></thead>
+    <tbody>
+      <tr><td>System Test Manager</td><td>SYSTM</td><td>Plan, monitor and report System Qualification Test</td></tr>
+      <tr><td>Software Test Manager</td><td>SWTM</td><td>Plan and execute software-level tests</td></tr>
+      <tr><td>Electronics Test Manager</td><td>EETM</td><td>Plan and execute electronics component tests</td></tr>
+      <tr><td>Mechanics Test Manager</td><td>METM</td><td>Plan and execute mechanics component tests</td></tr>
+      <tr><td>Customer Project Manager</td><td>CPM</td><td>Customer interface and release approval</td></tr>
+      <tr><td>Project Feature Owner</td><td>PFO</td><td>Define and prioritize feature scope</td></tr>
+      <tr><td>Quality Manager Project</td><td>QMP</td><td>Quality assurance and compliance</td></tr>
+      <tr><td>Functions Test Manager</td><td>Functions TM</td><td>Plan and execute functional integration tests</td></tr>
+    </tbody>
+  </table>
+
+  <!-- ══ 6. REGRESSION TEST SCOPE ══ -->
+  <div class="rpt-section">
+    <h2>6. Regression Test Scope</h2>
+    <p>Standard regression test scope for project milestones and product releases (ref. VDA Automotive SPICE SYS.5).</p>
+  </div>
+  <table class="rpt-table">
+    <thead><tr><th>Test Topic</th><th>Environment</th><th>Scope</th><th>Timing</th></tr></thead>
+    <tbody>
+      <tr><td>Software</td><td>SWCT, SIL, HIL</td><td>Continuous Integration &amp; Validation (CI/CV) &mdash; SW Factory</td><td>All SW versions (24/7)</td></tr>
+      <tr><td>System</td><td>HIL</td><td>Automation &mdash; System Test Factory (STF/ATRT)</td><td>All SW versions (24/7)</td></tr>
+      <tr><td>System Interfaces / Design</td><td>HIL</td><td>Check all interfaces &mdash; SW Factory + STF</td><td>All MLCx &gt; MLC50</td></tr>
+      <tr><td>System Base Functions</td><td>HIL / Vehicle</td><td>L0 Automation (FAME) + manual &mdash; Regression marked TCs</td><td>All MLCx &gt; MLC50</td></tr>
+      <tr><td>Diagnostics, BUS, Failsafe</td><td>HIL (Vector)</td><td>General test spec + project enhancements (CVS scope)</td><td>Product releases</td></tr>
+      <tr><td>Control Functions (ABS, ESC…)</td><td>HIL (IPG) / Vehicle</td><td>"Short vehicle test" + L0 Automation</td><td>Product releases</td></tr>
+      <tr><td>Safety Requirements</td><td>SWCT, SIL, HIL, Vehicle</td><td>Regression TCs traced to safety requirements (ASIL A&ndash;D)</td><td>End customer release</td></tr>
+    </tbody>
+  </table>
+
+  <!-- ══ 7. ACCORDION ══ -->
+  <div class="rpt-section">
+    <h2>7. Detailed Test Results</h2>
+    <p>{{ total }} requirement(s) &mdash; click any row to expand full details.</p>
+  </div>
+
+  <div class="acc-wrap">
+    <div class="acc-toolbar">
+      <span>&#128203; {{ total }} records</span>
+      <div class="acc-controls">
+        <input type="text" id="searchInput" class="form-control form-control-sm" placeholder="Search..." style="width:190px;">
+        <select id="verdictFilter" class="form-select form-select-sm" style="width:140px;">
+          <option value="">All Verdicts</option>
+          <option value="Passed">Passed</option>
+          <option value="Failed">Failed</option>
+          <option value="NoResult">NoResult</option>
+        </select>
+        <select id="moduleFilter" class="form-select form-select-sm" style="width:200px;">
+          <option value="">All Modules</option>
+          {% for m in modules %}
+          <option value="{{ m.module }}">{{ m.module }}</option>
+          {% endfor %}
+        </select>
+        <button class="btn btn-sm btn-outline-light" onclick="toggleAll(true)">Expand All</button>
+        <button class="btn btn-sm btn-outline-light" onclick="toggleAll(false)">Collapse All</button>
+      </div>
+    </div>
+
+    {% for r in results %}
+    <div class="acc-item verdict-{{ r.verdict }} data-row"
+         data-verdict="{{ r.verdict }}"
+         data-module="{{ r.module }}"
+         data-search="{{ r.str_req_sdd_id|lower }} {{ r.name|lower }} {{ r.module|lower }} {{ r.component|lower }} {{ r.verification_criteria|lower }} {{ r.comments|lower }}">
+
+      <div class="acc-header" onclick="toggleItem(this)">
+        <span class="acc-counter">{{ forloop.counter }}</span>
+        <div class="acc-left">
+          <span class="acc-id">
+            <a href="{{ r.url }}" target="_blank" class="text-decoration-none text-dark"
+               onclick="event.stopPropagation()">{{ r.str_req_sdd_id }}</a>
+          </span>
+          <span class="acc-name" title="{{ r.name }}">{{ r.name|default:"&mdash;" }}</span>
+        </div>
+        <div class="acc-middle">
+          <div class="acc-meta-row">
+            <span class="acc-meta-label">Criteria:</span>
+            <span class="acc-meta-value" title="{{ r.verification_criteria }}">{{ r.verification_criteria|default:"&mdash;" }}</span>
+          </div>
+          <div class="acc-meta-row">
+            <span class="acc-meta-label">Comments:</span>
+            <span class="acc-meta-value" title="{{ r.comments }}">{{ r.comments|default:"&mdash;" }}</span>
+          </div>
+        </div>
+        <div class="acc-right">
+          <span class="acc-badge badge-{{ r.verdict }}">
+            {% if r.verdict == 'Passed' %}&#9989;
+            {% elif r.verdict == 'Failed' %}&#10060;
+            {% else %}&#11036;
+            {% endif %}
+            {{ r.verdict|default:"&mdash;" }}
+          </span>
+          <span class="acc-chevron">&#9660;</span>
+        </div>
+      </div>
+
+      <div class="acc-body">
+        <div class="acc-grid">
+          <div class="acc-field">
+            <label>State</label>
+            <span><span class="badge bg-secondary">{{ r.state|default:"&mdash;" }}</span></span>
+          </div>
+          <div class="acc-field">
+            <label>Module</label>
+            <span>{{ r.module|default:"&mdash;" }}</span>
+          </div>
+          <div class="acc-field">
+            <label>Component</label>
+            <span>{{ r.component|default:"&mdash;" }}</span>
+          </div>
+          <div class="acc-field">
+            <label>Project Variants</label>
+            <span>{{ r.project_variants|default:"&mdash;" }}</span>
+          </div>
+          <div class="acc-field">
+            <label>Type</label>
+            <span>{{ r.type|default:"&mdash;" }}</span>
+          </div>
+          <div class="acc-field">
+            <label>Verdict</label>
+            <span class="acc-badge badge-{{ r.verdict }}">
+              {% if r.verdict == 'Passed' %}&#9989;
+              {% elif r.verdict == 'Failed' %}&#10060;
+              {% else %}&#11036;
+              {% endif %}
+              {{ r.verdict|default:"&mdash;" }}
+            </span>
+          </div>
+          <div class="acc-field full-width">
+            <label>Name</label>
+            <span>{{ r.name|default:"&mdash;" }}</span>
+          </div>
+          <div class="acc-field full-width">
+            <label>Verification Criteria</label>
+            <span>{{ r.verification_criteria|default:"&mdash;" }}</span>
+          </div>
+          <div class="acc-field full-width">
+            <label>Comments</label>
+            <span>{{ r.comments|default:"&mdash;" }}</span>
+          </div>
+        </div>
+        <div class="acc-actions">
+          <a href="{% url 'edit_result' r.pk %}" class="btn btn-sm btn-outline-primary">&#9998; Edit</a>
+          <a href="{{ r.url }}" target="_blank" class="btn btn-sm btn-outline-secondary">&#128279; Open Link</a>
+        </div>
+      </div>
+
+    </div>
+    {% empty %}
+    <div class="text-center text-muted py-5">No test results found. <a href="{% url 'import_csv' %}">Import CSV</a></div>
+    {% endfor %}
+
+  </div>
+</div>
+
+<script>
+function toggleItem(header) {
+  const isOpen = header.classList.contains('open');
+  header.classList.toggle('open', !isOpen);
+  header.nextElementSibling.classList.toggle('show', !isOpen);
+}
+function toggleAll(open) {
+  document.querySelectorAll('.acc-item.data-row').forEach(item => {
+    if (item.style.display === 'none') return;
+    item.querySelector('.acc-header').classList.toggle('open', open);
+    item.querySelector('.acc-body').classList.toggle('show', open);
+  });
+}
+function filterItems() {
+  const search  = document.getElementById('searchInput').value.toLowerCase();
+  const verdict = document.getElementById('verdictFilter').value;
+  const module  = document.getElementById('moduleFilter').value;
+  document.querySelectorAll('.acc-item.data-row').forEach(item => {
+    const text = (item.dataset.search || '').toLowerCase();
+    const show = text.includes(search)
+              && (verdict === '' || item.dataset.verdict === verdict)
+              && (module  === '' || item.dataset.module  === module);
+    item.style.display = show ? '' : 'none';
+  });
+}
+document.getElementById('searchInput').addEventListener('keyup', filterItems);
+document.getElementById('verdictFilter').addEventListener('change', filterItems);
+document.getElementById('moduleFilter').addEventListener('change', filterItems);
+
+new Chart(document.getElementById('overallChart').getContext('2d'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Passed', 'Failed', 'NoResult'],
+    datasets: [{ data: [{{ passed }}, {{ failed }}, {{ no_result }}],
+      backgroundColor: ['#0C6B37','#BC2023','#F8B324'], borderWidth: 2 }]
+  },
+  options: { plugins: { legend: { position: 'bottom' } }, cutout: '60%' }
+});
+
+new Chart(document.getElementById('moduleChart').getContext('2d'), {
+  type: 'bar',
+  data: {
+    labels: {{ chart_labels|safe }},
+    datasets: [
+      { label: 'Passed',   data: {{ chart_passed|safe }},    backgroundColor: '#0C6B37' },
+      { label: 'Failed',   data: {{ chart_failed|safe }},    backgroundColor: '#BC2023' },
+      { label: 'NoResult', data: {{ chart_no_result|safe }}, backgroundColor: '#F8B324' }
+    ]
+  },
+  options: {
+    plugins: { legend: { position: 'left' } },
+    responsive: true,
+    scales: { x: { stacked: true }, y: { stacked: true } },
+    indexAxis: 'y'
+  }
+});
+</script>
+
+</body>
+</html>

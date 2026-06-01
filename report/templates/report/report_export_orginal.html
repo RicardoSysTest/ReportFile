@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>SW Qualification Test Report</title>
+  <style>
+    body { font-family: Arial, sans-serif; font-size: 10px; margin: 20px; color: #222; }
+    h1 { font-size: 18px; color: #1a2a4a; margin-bottom: 4px; }
+    .subtitle { color: #555; font-size: 11px; margin-bottom: 20px; }
+    .status-block { display: inline-block; padding: 10px 28px; border-radius: 8px; font-size: 18px; font-weight: 900; margin-bottom: 20px; }
+    .status-G { background: #198754; color: white; }
+    .status-Y { background: #ffc107; color: #212529; }
+    .status-R { background: #dc3545; color: white; }
+    .legend { font-size: 9px; color: #555; margin-bottom: 18px; }
+    .stats { display: flex; gap: 18px; margin-bottom: 18px; }
+    .stat-box { border: 1px solid #ddd; padding: 8px 18px; border-radius: 6px; text-align: center; }
+    .stat-num { font-size: 22px; font-weight: 700; }
+    table { width: 100%; border-collapse: collapse; font-size: 8.5px; }
+    th { background: #1a2a4a; color: white; padding: 5px 4px; text-align: left; }
+    td { padding: 4px; border: 1px solid #ddd; vertical-align: top; }
+    tr:nth-child(even) { background: #f8f9fa; }
+    .v-Passed { color: #198754; font-weight: bold; }
+    .v-Failed { color: #dc3545; font-weight: bold; }
+    .v-NoResult { color: #6c757d; }
+    .page-break { page-break-after: always; }
+    .report-date { font-size: 9px; color: #888; }
+  </style>
+</head>
+<body>
+  <h1>SW Qualification Test Report</h1>
+  <div class="subtitle">Release Recommendation Summary &middot; Component: EBS_L2_SYSP_RM &middot; <span class="report-date">Generated: {% now "Y-m-d H:i" %}</span></div>
+
+  <div class="status-block status-{{ overall_status }}">
+    {% if overall_status == 'G' %}&#9989; G &mdash; Available with Positive Results
+    {% elif overall_status == 'Y' %}&#9888;&#65039; Y &mdash; Available with Restrictions
+    {% else %}&#10060; R &mdash; Not Available / Negative Results{% endif %}
+  </div>
+  <div class="legend">
+    &#128994; G: Available with positive results &nbsp;|&nbsp;
+    &#127937; Y: Available with restrictions (deviations evaluated and action defined) &nbsp;|&nbsp;
+    &#128308; R: Not available or available with negative results &mdash; way of correction not known
+  </div>
+
+  <div class="stats">
+    <div class="stat-box"><div class="stat-num">{{ total }}</div><div>Total</div></div>
+    <div class="stat-box" style="border-color:#198754;"><div class="stat-num" style="color:#198754;">{{ passed }}</div><div>Passed</div></div>
+    <div class="stat-box" style="border-color:#dc3545;"><div class="stat-num" style="color:#dc3545;">{{ failed }}</div><div>Failed</div></div>
+    <div class="stat-box" style="border-color:#aaa;"><div class="stat-num" style="color:#aaa;">{{ no_result }}</div><div>NoResult</div></div>
+  </div>
+
+  <table>
+    <thead>
+      <tr>
+        <th>#</th><th>STR/REQ/SDD ID</th><th>Project Area</th><th>ASIL</th>
+        <th>Safety Maturity</th><th>State</th><th>Module</th><th>Component</th>
+        <th>Proj. Variants</th><th>Req. Binding</th><th>Name</th>
+        <th>Verif. Criteria</th><th>Type</th><th>Verdict</th><th>Comments</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for r in results %}
+      <tr>
+        <td>{{ forloop.counter }}</td>
+        <td>{{ r.str_req_sdd_id }}</td>
+        <td>{{ r.project_area|default:"" }}</td>
+        <td>{{ r.asil|default:"" }}</td>
+        <td>{{ r.safety_maturity_level|default:"" }}</td>
+        <td>{{ r.state|default:"" }}</td>
+        <td>{{ r.module|default:"" }}</td>
+        <td>{{ r.component|default:"" }}</td>
+        <td>{{ r.project_variants|default:"" }}</td>
+        <td>{{ r.requirement_binding|default:"" }}</td>
+        <td>{{ r.name|default:""|truncatechars:80 }}</td>
+        <td>{{ r.verification_criteria|default:""|truncatechars:40 }}</td>
+        <td>{{ r.type|default:"" }}</td>
+        <td class="v-{{ r.verdict }}">{{ r.verdict|default:"" }}</td>
+        <td>{{ r.comments|default:"" }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</body>
+</html>

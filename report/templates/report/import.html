@@ -1,0 +1,17 @@
+{% extends "report/base.html" %}
+{% block content %}
+<div class="card shadow-sm mx-auto" style="max-width:540px; margin-top:40px;">
+  <div class="card-header" style="background:#1a2a4a; color:white;"><strong>&#128229; Import CSV Data</strong></div>
+  <div class="card-body">
+    <p class="text-muted small">Upload your <code>Release_Recomendation_Export.csv</code> file. All existing records will be replaced.</p>
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      <div class="mb-3">
+        <label class="form-label fw-bold">Select CSV File</label>
+        <input type="file" name="csv_file" accept=".csv" class="form-control" required>
+      </div>
+      <button type="submit" class="btn btn-primary w-100">Import</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

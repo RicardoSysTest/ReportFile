@@ -1,0 +1,32 @@
+{% extends "report/base.html" %}
+{% block content %}
+<div class="card shadow-sm mx-auto" style="max-width:640px; margin-top:30px;">
+  <div class="card-header" style="background:#1a2a4a; color:white;"><strong>&#9999;&#65039; Edit Test Result &mdash; ID: {{ result.str_req_sdd_id }}</strong></div>
+  <div class="card-body">
+    <table class="table table-sm table-bordered mb-3">
+      <tr><th>Name</th><td>{{ result.name|default:"&mdash;" }}</td></tr>
+      <tr><th>Module</th><td>{{ result.module|default:"&mdash;" }}</td></tr>
+      <tr><th>Component</th><td>{{ result.component|default:"&mdash;" }}</td></tr>
+      <tr><th>ASIL</th><td>{{ result.asil|default:"&mdash;" }}</td></tr>
+      <tr><th>State</th><td>{{ result.state|default:"&mdash;" }}</td></tr>
+      <tr><th>Type</th><td>{{ result.type|default:"&mdash;" }}</td></tr>
+      <tr><th>Verification Criteria</th><td>{{ result.verification_criteria|default:"&mdash;" }}</td></tr>
+    </table>
+    <form method="post">
+      {% csrf_token %}
+      <div class="mb-3">
+        <label class="form-label fw-bold">Verdict</label>
+        {{ form.verdict }}
+      </div>
+      <div class="mb-3">
+        <label class="form-label fw-bold">Comments</label>
+        {{ form.comments }}
+      </div>
+      <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-success">Save Changes</button>
+        <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary">Cancel</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

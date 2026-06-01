@@ -1,0 +1,436 @@
+{% extends "report/base.html" %}
+{% block content %}
+
+<style>
+  /* ── Accordion item ── */
+  .acc-item {
+    border: 1px solid #dee2e6;
+    border-radius: 6px;
+    margin-bottom: 6px;
+    overflow: hidden;
+  }
+
+  /* Verdict color stripe */
+  .acc-item.verdict-Passed   .acc-header { border-left: 5px solid #0C6B37; }
+  .acc-item.verdict-Failed   .acc-header { border-left: 5px solid #BC2023; }
+  .acc-item.verdict-NoResult .acc-header { border-left: 5px solid #F8B324; }
+
+  /* ── Header ── */
+  .acc-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 14px;
+    cursor: pointer;
+    background: #f8f9fa;
+    user-select: none;
+    transition: background 0.15s;
+  }
+  .acc-header:hover { background: #e9ecef; }
+
+  .acc-counter {
+    font-size: 0.72rem;
+    color: #6c757d;
+    min-width: 26px;
+    text-align: right;
+    padding-top: 2px;
+    flex-shrink: 0;
+  }
+
+  /* Left block: ID + Name stacked */
+  .acc-left {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    flex: 0 0 200px;
+    min-width: 0;
+  }
+  .acc-id {
+    font-weight: 700;
+    font-size: 0.85rem;
+    color: #1a2a4a;
+  }
+  .acc-name {
+    font-size: 0.78rem;
+    color: #555;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Middle block: Criteria + Comments stacked */
+  .acc-middle {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .acc-meta-row {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    min-width: 0;
+  }
+  .acc-meta-label {
+    font-size: 0.65rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #6c757d;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .acc-meta-value {
+    font-size: 0.78rem;
+    color: #333;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Right block: badge + chevron */
+  .acc-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .acc-badge {
+    font-size: 0.75rem;
+    padding: 3px 10px;
+    border-radius: 12px;
+    white-space: nowrap;
+    font-weight: 600;
+  }
+  .badge-Passed   { background: #d4edda; color: #0C6B37; }
+  .badge-Failed   { background: #f8d7da; color: #BC2023; }
+  .badge-NoResult { background: #fff3cd; color: #856404; }
+
+  .acc-chevron {
+    transition: transform 0.25s;
+    color: #6c757d;
+    font-size: 0.85rem;
+  }
+  .acc-header.open .acc-chevron { transform: rotate(180deg); }
+
+  /* ── Body ── */
+  .acc-body {
+    display: none;
+    padding: 14px 18px;
+    background: #fff;
+    border-top: 1px solid #dee2e6;
+  }
+  .acc-body.show { display: block; }
+
+  .acc-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 10px 20px;
+  }
+  .acc-field label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: #6c757d;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-bottom: 2px;
+    display: block;
+  }
+  .acc-field span {
+    font-size: 0.83rem;
+    color: #212529;
+    word-break: break-word;
+  }
+  .acc-field.full-width { grid-column: 1 / -1; }
+
+  .acc-actions {
+    margin-top: 12px;
+    display: flex;
+    gap: 8px;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 768px) {
+    .acc-filters { flex-wrap: wrap; }
+    .acc-filters input,
+    .acc-filters select { width: 100% !important; }
+    .acc-middle { display: none; }
+    .acc-left { flex: 1 1 auto; }
+  }
+</style>
+
+<!-- ── Report Header ── -->
+<div class="report-header">
+  <div class="row align-items-center">
+    <div class="col">
+      <h2 class="mb-0">SW Qualification Test Report</h2>
+      <div class="text-white-50">Release Recommendation Summary &middot; Component: EBS_L2_SYSP_RM</div>
+    </div>
+    <div class="col-auto text-end">
+      <div class="small text-white-50 mb-1">Overall Release Status</div>
+      <span class="status-badge status-{{ overall_status }}">
+        {% if overall_status == 'G' %}&#9989; G &mdash; Positive{% elif overall_status == 'Y' %}&#9888;&#65039; Y &mdash; With Restrictions{% else %}&#10060; R &mdash; Negative{% endif %}
+      </span>
+      <div class="mt-2 text-white-50 small">
+        {% if overall_status == 'G' %}Available with positive results{% elif overall_status == 'Y' %}Available with restrictions &mdash; deviations evaluated{% else %}Not available or negative results &mdash; correction unknown{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Stat cards ── -->
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="card stat-card shadow-sm text-center p-3">
+      <div class="display-6 fw-bold text-secondary">{{ total }}</div>
+      <div class="text-muted">Total Requirements</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card stat-card shadow-sm text-center p-3 border-success border-2">
+      <div class="display-6 fw-bold text-success">{{ passed }}</div>
+      <div class="text-muted">&#9989; Passed</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card stat-card shadow-sm text-center p-3 border-danger border-2">
+      <div class="display-6 fw-bold text-danger">{{ failed }}</div>
+      <div class="text-muted">&#10060; Failed</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card stat-card shadow-sm text-center p-3 border-secondary border-2">
+      <div class="display-6 fw-bold text-secondary">{{ no_result }}</div>
+      <div class="text-muted">&#11036; No Result</div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Charts ── -->
+<div class="row mb-4" style="max-width:100vw">
+  <div class="col-md-6">
+    <div class="card shadow-sm p-3" style="height:50vh;max-width:50vw">
+      <h6 class="fw-bold mb-3">Verdict Distribution &mdash; Overall</h6>
+      <canvas id="overallChart" height="200"></canvas>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card shadow-sm p-3">
+      <h6 class="fw-bold mb-3">Verdict by Module</h6>
+      <canvas id="moduleChart" height="400"></canvas>
+    </div>
+  </div>
+</div>
+
+<!-- ── Module status cards ── -->
+<div class="row g-3 mb-4">
+  {% for m in modules %}
+  <div class="col-md-4">
+    <div class="card shadow-sm p-3 module-{% if m.failed > 0 %}R{% elif m.no_result > 0 %}Y{% else %}G{% endif %}">
+      <h6 class="fw-bold">{{ m.module }}</h6>
+      <div class="d-flex gap-3 mt-2">
+        <span class="badge bg-success">Passed: {{ m.passed }}</span>
+        <span class="badge bg-danger">Failed: {{ m.failed }}</span>
+        <span class="badge bg-secondary">NoResult: {{ m.no_result }}</span>
+      </div>
+      <div class="mt-2 small fw-bold {% if m.failed > 0 %}text-danger{% elif m.no_result > 0 %}text-warning{% else %}text-success{% endif %}">
+        Status: {% if m.failed > 0 %}&#128308; R &mdash; Negative{% elif m.no_result > 0 %}&#127937; Y &mdash; Restrictions{% else %}&#128994; G &mdash; Positive{% endif %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- ── Accordion Results ── -->
+<div class="card shadow-sm">
+  <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2 acc-filters"
+       style="background:#1a2a4a;color:white;">
+    <span class="fw-bold">&#128203; Detailed Test Results ({{ total }} records)</span>
+    <div class="d-flex gap-2 flex-wrap">
+      <input type="text" id="searchInput" class="form-control form-control-sm"
+             placeholder="Search..." style="width:200px;">
+      <select id="verdictFilter" class="form-select form-select-sm" style="width:150px;">
+        <option value="">All Verdicts</option>
+        <option value="Passed">Passed</option>
+        <option value="Failed">Failed</option>
+        <option value="NoResult">NoResult</option>
+      </select>
+      <select id="moduleFilter" class="form-select form-select-sm" style="width:220px;">
+        <option value="">All Modules</option>
+        {% for m in modules %}<option value="{{ m.module }}">{{ m.module }}</option>{% endfor %}
+      </select>
+      <button class="btn btn-sm btn-outline-light" onclick="toggleAll(true)">Expand All</button>
+      <button class="btn btn-sm btn-outline-light" onclick="toggleAll(false)">Collapse All</button>
+    </div>
+  </div>
+
+  <div class="card-body p-2" id="accordionContainer">
+
+    {% for r in results %}
+    <div class="acc-item verdict-{{ r.verdict }} data-row"
+         data-verdict="{{ r.verdict }}"
+         data-module="{{ r.module }}"
+         data-search="{{ r.str_req_sdd_id|lower }} {{ r.name|lower }} {{ r.module|lower }} {{ r.component|lower }} {{ r.verification_criteria|lower }} {{ r.comments|lower }}">
+
+      <!-- ══ HEADER (always visible) ══ -->
+      <div class="acc-header" onclick="toggleItem(this)">
+
+        <span class="acc-counter">{{ forloop.counter }}</span>
+
+        <!-- Left: ID + Name -->
+        <div class="acc-left">
+          <span class="acc-id">
+            <a href="{{ r.url }}" target="_blank"
+               class="text-decoration-none text-dark"
+               onclick="event.stopPropagation()">{{ r.str_req_sdd_id }}</a>
+          </span>
+          <span class="acc-name" title="{{ r.name }}">{{ r.name|default:"&mdash;" }}</span>
+        </div>
+
+        <!-- Middle: Verification Criteria + Comments -->
+        <div class="acc-middle">
+          <div class="acc-meta-row">
+            <span class="acc-meta-label">Criteria:</span>
+            <span class="acc-meta-value" title="{{ r.verification_criteria }}">
+              {{ r.verification_criteria|default:"&mdash;" }}
+            </span>
+          </div>
+          <div class="acc-meta-row">
+            <span class="acc-meta-label">Comments:</span>
+            <span class="acc-meta-value" title="{{ r.comments }}">
+              {{ r.comments|default:"&mdash;" }}
+            </span>
+          </div>
+        </div>
+
+        <!-- Right: Verdict badge + chevron -->
+        <div class="acc-right">
+          <span class="acc-badge badge-{{ r.verdict }}">
+            {% if r.verdict == 'Passed' %}&#9989;{% elif r.verdict == 'Failed' %}&#10060;{% else %}&#11036;{% endif %}
+            {{ r.verdict|default:"&mdash;" }}
+          </span>
+          <span class="acc-chevron">&#9660;</span>
+        </div>
+
+      </div>
+      <!-- ══ end HEADER ══ -->
+
+      <!-- ══ BODY (collapsed by default) ══ -->
+      <div class="acc-body">
+        <div class="acc-grid">
+          <div class="acc-field">
+            <label>State</label>
+            <span><span class="badge bg-secondary">{{ r.state|default:"&mdash;" }}</span></span>
+          </div>
+          <div class="acc-field">
+            <label>Module</label>
+            <span>{{ r.module|default:"&mdash;" }}</span>
+          </div>
+          <div class="acc-field">
+            <label>Component</label>
+            <span>{{ r.component|default:"&mdash;" }}</span>
+          </div>
+          <div class="acc-field">
+            <label>Project Variants</label>
+            <span>{{ r.project_variants|default:"&mdash;" }}</span>
+          </div>
+          <div class="acc-field">
+            <label>Type</label>
+            <span>{{ r.type|default:"&mdash;" }}</span>
+          </div>
+          <div class="acc-field full-width">
+            <label>Name</label>
+            <span>{{ r.name|default:"&mdash;" }}</span>
+          </div>
+          <div class="acc-field full-width">
+            <label>Verification Criteria</label>
+            <span>{{ r.verification_criteria|default:"&mdash;" }}</span>
+          </div>
+          <div class="acc-field full-width">
+            <label>Comments</label>
+            <span>{{ r.comments|default:"&mdash;" }}</span>
+          </div>
+        </div>
+        <div class="acc-actions">
+          <a href="{% url 'edit_result' r.pk %}" class="btn btn-sm btn-outline-primary">&#9998; Edit</a>
+          <a href="{{ r.url }}" target="_blank" class="btn btn-sm btn-outline-secondary">&#128279; Open Link</a>
+        </div>
+      </div>
+      <!-- ══ end BODY ══ -->
+
+    </div>
+    {% empty %}
+    <div class="text-center text-muted py-4">
+      No data. <a href="{% url 'import_csv' %}">Import CSV</a>
+    </div>
+    {% endfor %}
+
+  </div><!-- /card-body -->
+</div><!-- /card -->
+
+<script>
+/* ── Toggle single item ── */
+function toggleItem(header) {
+  const isOpen = header.classList.contains('open');
+  header.classList.toggle('open', !isOpen);
+  header.nextElementSibling.classList.toggle('show', !isOpen);
+}
+
+/* ── Expand / Collapse all visible ── */
+function toggleAll(open) {
+  document.querySelectorAll('.acc-item').forEach(item => {
+    if (item.style.display === 'none') return;
+    item.querySelector('.acc-header').classList.toggle('open', open);
+    item.querySelector('.acc-body').classList.toggle('show', open);
+  });
+}
+
+/* ── Filters ── */
+function filterItems() {
+  const search  = document.getElementById('searchInput').value.toLowerCase();
+  const verdict = document.getElementById('verdictFilter').value;
+  const module  = document.getElementById('moduleFilter').value;
+  document.querySelectorAll('.acc-item.data-row').forEach(item => {
+    const text = (item.dataset.search || '').toLowerCase();
+    const show = text.includes(search)
+              && (verdict === '' || item.dataset.verdict === verdict)
+              && (module  === '' || item.dataset.module  === module);
+    item.style.display = show ? '' : 'none';
+  });
+}
+document.getElementById('searchInput').addEventListener('keyup', filterItems);
+document.getElementById('verdictFilter').addEventListener('change', filterItems);
+document.getElementById('moduleFilter').addEventListener('change', filterItems);
+
+/* ── Charts ── */
+new Chart(document.getElementById('overallChart').getContext('2d'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Passed', 'Failed', 'NoResult'],
+    datasets: [{ data: [{{ passed }}, {{ failed }}, {{ no_result }}],
+      backgroundColor: ['#0C6B37','#BC2023','#F8B324'], borderWidth: 2 }]
+  },
+  options: { plugins: { legend: { position: 'right' } }, cutout: '65%' }
+});
+
+new Chart(document.getElementById('moduleChart').getContext('2d'), {
+  type: 'bar',
+  data: {
+    labels: {{ chart_labels|safe }},
+    datasets: [
+      { label: 'Passed',   data: {{ chart_passed|safe }},    backgroundColor: '#0C6B37' },
+      { label: 'Failed',   data: {{ chart_failed|safe }},    backgroundColor: '#BC2023' },
+      { label: 'NoResult', data: {{ chart_no_result|safe }}, backgroundColor: '#F8B324' }
+    ]
+  },
+  options: {
+    plugins: { legend: { position: 'left' } },
+    responsive: true,
+    scales: { x: { stacked: true }, y: { stacked: true } },
+    indexAxis: 'y'
+  }
+});
+</script>
+
+{% endblock %}

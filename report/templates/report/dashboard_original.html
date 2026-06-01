@@ -1,0 +1,180 @@
+{% extends "report/base.html" %}
+{% block content %}
+<div class="report-header">
+  <div class="row align-items-center">
+    <div class="col">
+      <h2 class="mb-0">SW Qualification Test Report</h2>
+      <div class="text-white-50">Release Recommendation Summary &middot; Component: EBS_L2_SYSP_RM</div>
+    </div>
+    <div class="col-auto text-end">
+      <div class="small text-white-50 mb-1">Overall Release Status</div>
+      <span class="status-badge status-{{ overall_status }}">
+        {% if overall_status == 'G' %}&#9989; G &mdash; Positive{% elif overall_status == 'Y' %}&#9888;&#65039; Y &mdash; With Restrictions{% else %}&#10060; R &mdash; Negative{% endif %}
+      </span>
+      <div class="mt-2 text-white-50 small">
+        {% if overall_status == 'G' %}Available with positive results{% elif overall_status == 'Y' %}Available with restrictions &mdash; deviations evaluated{% else %}Not available or negative results &mdash; correction unknown{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="card stat-card shadow-sm text-center p-3">
+      <div class="display-6 fw-bold text-secondary">{{ total }}</div>
+      <div class="text-muted">Total Requirements</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card stat-card shadow-sm text-center p-3 border-success border-2">
+      <div class="display-6 fw-bold text-success">{{ passed }}</div>
+      <div class="text-muted">&#9989; Passed</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card stat-card shadow-sm text-center p-3 border-danger border-2">
+      <div class="display-6 fw-bold text-danger">{{ failed }}</div>
+      <div class="text-muted">&#10060; Failed</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card stat-card shadow-sm text-center p-3 border-secondary border-2">
+      <div class="display-6 fw-bold text-secondary">{{ no_result }}</div>
+      <div class="text-muted">&#11036; No Result</div>
+    </div>
+  </div>
+</div>
+
+<div class="row mb-4" style="max-width: 100vw">
+  <div class="col-md-6">
+    <div class="card shadow-sm p-3" style="height: 50vh; max-width: 50vw">
+      <h6 class="fw-bold mb-3">Verdict Distribution &mdash; Overall</h6>
+      <canvas id="overallChart" height="200"></canvas>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="card shadow-sm p-3">
+      <h6 class="fw-bold mb-3">Verdict by Module</h6>
+      <canvas id="moduleChart" height="400"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  {% for m in modules %}
+  <div class="col-md-4">
+    <div class="card shadow-sm p-3 module-{% if m.failed > 0 %}R{% elif m.no_result > 0 %}Y{% else %}G{% endif %}">
+      <h6 class="fw-bold">{{ m.module }}</h6>
+      <div class="d-flex gap-3 mt-2">
+        <span class="badge bg-success">Passed: {{ m.passed }}</span>
+        <span class="badge bg-danger">Failed: {{ m.failed }}</span>
+        <span class="badge bg-secondary">NoResult: {{ m.no_result }}</span>
+      </div>
+      <div class="mt-2 small fw-bold {% if m.failed > 0 %}text-danger{% elif m.no_result > 0 %}text-warning{% else %}text-success{% endif %}">
+        Status: {% if m.failed > 0 %}&#128308; R &mdash; Negative{% elif m.no_result > 0 %}&#127937; Y &mdash; Restrictions{% else %}&#128994; G &mdash; Positive{% endif %}
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="card shadow-sm">
+  <div class="card-header d-flex justify-content-between align-items-center" style="background:#1a2a4a; color:white;">
+    <span class="fw-bold">&#128203; Detailed Test Results ({{ total }} records)</span>
+    <div class="d-flex gap-2">
+      <input type="text" id="searchInput" class="form-control form-control-sm" placeholder="Search..." style="width:200px;">
+      <select id="verdictFilter" class="form-select form-select-sm" style="width:150px;">
+        <option value="">All Verdicts</option>
+        <option value="Passed">Passed</option>
+        <option value="Failed">Failed</option>
+        <option value="NoResult">NoResult</option>
+      </select>
+      <select id="moduleFilter" class="form-select form-select-sm" style="width:220px;">
+        <option value="">All Modules</option>
+        {% for m in modules %}<option value="{{ m.module }}">{{ m.module }}</option>{% endfor %}
+      </select>
+    </div>
+  </div>
+  <div class="card-body p-10" style="overflow-x:auto;">
+    <table class="table table-sm table-hover table-bordered mb-0" id="resultsTable">
+      <thead>
+        <tr>
+          <th>#</th><th>STR/REQ/SDD ID</th><!--<th>Project Area</th><th>ASIL</th>
+          <th>Safety Maturity</th>--><th>State</th><th>Module</th><th>Component</th>
+          <th>Project Variants</th><!--<th>Req. Binding</th>--><th>Name</th>
+          <th>Verif. Criteria</th><th>Type</th><th>Verdict</th><th>Comments</th><th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in results %}
+        <tr class="data-row" data-verdict="{{ r.verdict }}" data-module="{{ r.module }}">
+          <td>{{ forloop.counter }}</td>
+          <td><a href="{{ r.url }}" target="_blank" class="text-decoration-none">{{ r.str_req_sdd_id }}</a></td>
+          <!--
+          <td>{{ r.project_area }}</td>
+          <td>{{ r.asil|default:"&mdash;" }}</td>
+          <td>{{ r.safety_maturity_level|default:"&mdash;" }}</td>
+          -->
+          <td><span class="badge bg-secondary">{{ r.state|default:"&mdash;" }}</span></td>
+          <td>{{ r.module|default:"&mdash;" }}</td>
+          <td>{{ r.component|default:"&mdash;" }}</td>
+          <td>{{ r.project_variants|default:"&mdash;" }}</td>
+          <!--<td>{{ r.requirement_binding|default:"&mdash;" }}</td>-->
+          <td class="text-truncate" style="max-width:200px;" title="{{ r.name }}">{{ r.name|default:"&mdash;"|truncatechars:60 }}</td>
+          <td class="text-truncate" style="max-width:160px;" title="{{ r.verification_criteria }}">{{ r.verification_criteria|default:"&mdash;"|truncatechars:40 }}</td>
+          <td>{{ r.type|default:"&mdash;" }}</td>
+          <td><span class="verdict-{{ r.verdict }}">{% if r.verdict == 'Passed' %}&#9989;{% elif r.verdict == 'Failed' %}&#10060;{% else %}&#11036;{% endif %} {{ r.verdict|default:"&mdash;" }}</span></td>
+          <td class="text-truncate" style="max-width:150px;" title="{{ r.comments }}">{{ r.comments|default:"&mdash;"|truncatechars:40 }}</td>
+          <td><a href="{% url 'edit_result' r.pk %}" class="btn btn-xs btn-outline-primary btn-sm">Edit</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="16" class="text-center text-muted py-4">No data. <a href="{% url 'import_csv' %}">Import CSV</a></td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const overallCtx = document.getElementById('overallChart').getContext('2d');
+new Chart(overallCtx, {
+  type: 'doughnut',
+  data: {
+    labels: ['Passed', 'Failed', 'NoResult'],
+    datasets: [{ data: [{{ passed }}, {{ failed }}, {{ no_result }}], backgroundColor: ['#0C6B37','#BC2023','#F8B324'], borderWidth: 2 }]
+  },
+  options: { plugins: { legend: { position: 'right' } }, cutout: '65%' }
+});
+
+const moduleCtx = document.getElementById('moduleChart').getContext('2d');
+new Chart(moduleCtx, {
+  type: 'bar',
+  data: {
+    labels: {{ chart_labels|safe }},
+    datasets: [
+      { label: 'Passed', data: {{ chart_passed|safe }}, backgroundColor: '#0C6B37' },
+      { label: 'Failed', data: {{ chart_failed|safe }}, backgroundColor: '#BC2023' },
+      { label: 'NoResult', data: {{ chart_no_result|safe }}, backgroundColor: '#F8B324' }
+    ]
+  },
+  options: { plugins: { legend: { position: 'left' } }, responsive: true, scales: { x: { stacked: true }, y: { stacked: true } }, indexAxis:'y' }
+});
+
+document.getElementById('searchInput').addEventListener('keyup', filterTable);
+document.getElementById('verdictFilter').addEventListener('change', filterTable);
+document.getElementById('moduleFilter').addEventListener('change', filterTable);
+
+function filterTable() {
+  const search = document.getElementById('searchInput').value.toLowerCase();
+  const verdict = document.getElementById('verdictFilter').value;
+  const module = document.getElementById('moduleFilter').value;
+  document.querySelectorAll('.data-row').forEach(row => {
+    const text = row.textContent.toLowerCase();
+    const rowVerdict = row.dataset.verdict;
+    const rowModule = row.dataset.module;
+    const show = text.includes(search) && (verdict === '' || rowVerdict === verdict) && (module === '' || rowModule === module);
+    row.style.display = show ? '' : 'none';
+  });
+}
+</script>
+{% endblock %}
