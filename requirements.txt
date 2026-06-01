@@ -1,4 +1,4 @@
 Django>=4.2
 pandas
-weasyprint
+xhtml2pdf
 openpyxl

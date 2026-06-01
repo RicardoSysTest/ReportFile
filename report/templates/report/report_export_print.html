@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>SW Qualification Test Report</title>
+<style>
+  @page { size: A4; margin: 1.4cm 1.4cm 1.4cm 1.4cm; }
+  body { font-family: Helvetica; font-size: 9pt; color: #212529; }
+  h1 { font-size: 18pt; margin: 0 0 4pt 0; }
+  h2 { font-size: 13pt; color: #1a2a4a; border-bottom: 2pt solid #1a2a4a; padding-bottom: 3pt; margin: 14pt 0 6pt 0; }
+  h3 { font-size: 10pt; color: #1a2a4a; margin: 8pt 0 4pt 0; }
+  p  { font-size: 9pt; margin: 2pt 0 6pt 0; }
+  .small { font-size: 8pt; color: #6c757d; }
+
+  /* Cover */
+  .cover { background-color: #1a2a4a; color: #ffffff; padding: 18pt; margin-bottom: 14pt; }
+  .cover h1 { color: #ffffff; }
+  .cover .sub { color: #a8bcd4; font-size: 10pt; margin-bottom: 4pt; }
+  .cover .meta-label { color: #7a9cc5; font-size: 7pt; font-weight: bold; text-transform: uppercase; }
+  .cover .meta-value { color: #e8f0fa; font-size: 9pt; }
+  .cover .cover-cell { border: none; background-color: transparent; padding: 0; }
+  .cover .cover-divider { background-color: #2e4570; height: 1pt; margin: 10pt 0; }
+
+  /* Status badge */
+  .status { padding: 4pt 10pt; border: 1.5pt solid; font-weight: bold; font-size: 11pt; }
+  .status-G { background-color: #d4edda; color: #0c6b37; border-color: #0c6b37; }
+  .status-Y { background-color: #fff3cd; color: #856404; border-color: #f8b324; }
+  .status-R { background-color: #f8d7da; color: #bc2023; border-color: #bc2023; }
+
+  /* Generic tables */
+  table { border-collapse: collapse; width: 100%; margin-bottom: 8pt; font-size: 8pt; }
+  th { background-color: #1a2a4a; color: #ffffff; padding: 4pt 6pt; text-align: left; font-weight: bold; }
+  td { padding: 3pt 6pt; border-bottom: 0.5pt solid #dee2e6; vertical-align: top; }
+  tr.alt td { background-color: #f8f9fa; }
+  tr:last-child td { border-bottom: none; }
+
+  /* Stat row */
+  table.stats td { text-align: center; padding: 8pt 4pt; border: 0.5pt solid #dee2e6; }
+  table.stats .num { font-size: 18pt; font-weight: bold; }
+  table.stats .lbl { font-size: 7pt; color: #6c757d; }
+
+  /* Verdict pills */
+  .pill { padding: 1pt 6pt; font-size: 7pt; font-weight: bold; }
+  .pill-G { background-color: #d4edda; color: #0c6b37; }
+  .pill-Y { background-color: #fff3cd; color: #856404; }
+  .pill-R { background-color: #f8d7da; color: #bc2023; }
+  .pill-Passed   { background-color: #d4edda; color: #0c6b37; }
+  .pill-Failed   { background-color: #f8d7da; color: #bc2023; }
+  .pill-NoResult { background-color: #fff3cd; color: #856404; }
+
+  /* Stacked bar */
+  table.bar { width: 100%; }
+  table.bar td { padding: 0; height: 9pt; border: none; }
+  .bar-pass  { background-color: #0c6b37; }
+  .bar-fail  { background-color: #bc2023; }
+  .bar-nores { background-color: #f8b324; }
+
+  .page-break { page-break-after: always; }
+  .nowrap { white-space: nowrap; }
+  .right  { text-align: right; }
+  .center { text-align: center; }
+  .muted  { color: #6c757d; }
+</style>
+</head>
+<body>
+
+<!-- =================== COVER =================== -->
+<table class="cover" style="width:100%;">
+  <tr>
+    <td class="cover-cell" style="width:60%;vertical-align:top;">
+      <h1>SW Qualification Test Report</h1>
+      <div class="sub">System Test Plan &mdash; Release Recommendation Summary</div>
+      <div class="sub">Component: EBS_L2_SYSP_RM</div>
+    </td>
+    <td class="cover-cell right" style="width:40%;vertical-align:top;">
+      <div class="meta-label">Overall Release Status</div>
+      {% if overall_status == 'G' %}
+        <div class="status status-G">G &mdash; Positive</div>
+        <div class="small" style="color:#a8bcd4;margin-top:4pt;">Available with positive results</div>
+      {% elif overall_status == 'Y' %}
+        <div class="status status-Y">Y &mdash; With Restrictions</div>
+        <div class="small" style="color:#a8bcd4;margin-top:4pt;">Available with restrictions</div>
+      {% else %}
+        <div class="status status-R">R &mdash; Negative</div>
+        <div class="small" style="color:#a8bcd4;margin-top:4pt;">Not available &mdash; correction unknown</div>
+      {% endif %}
+    </td>
+  </tr>
+  <tr><td colspan="2" class="cover-cell"><div class="cover-divider"></div></td></tr>
+  <tr>
+    <td class="cover-cell"><div class="meta-label">Product</div><div class="meta-value">System Test Plan</div></td>
+    <td class="cover-cell"><div class="meta-label">Version</div><div class="meta-value">1.0</div></td>
+  </tr>
+  <tr>
+    <td class="cover-cell"><div class="meta-label">Document State</div><div class="meta-value">Released</div></td>
+    <td class="cover-cell"><div class="meta-label">Test Level</div><div class="meta-value">SYS.5 &mdash; System Qualification</div></td>
+  </tr>
+  <tr>
+    <td class="cover-cell"><div class="meta-label">Test Environments</div><div class="meta-value">SIL &mdash; HIL &mdash; Vehicle (VIL)</div></td>
+    <td class="cover-cell"><div class="meta-label">Total Requirements</div><div class="meta-value">{{ total }}</div></td>
+  </tr>
+</table>
+
+<!-- =================== 1. SUMMARY =================== -->
+<h2>1. Test Results Summary</h2>
+<p>Overall verdict distribution across all requirements and test cases.</p>
+<table class="stats">
+  <tr>
+    <td style="width:25%;border-top:3pt solid #1a2a4a;">
+      <div class="num" style="color:#1a2a4a;">{{ total }}</div>
+      <div class="lbl">Total Requirements</div>
+    </td>
+    <td style="width:25%;border-top:3pt solid #0c6b37;">
+      <div class="num" style="color:#0c6b37;">{{ passed }}</div>
+      <div class="lbl">Passed</div>
+    </td>
+    <td style="width:25%;border-top:3pt solid #bc2023;">
+      <div class="num" style="color:#bc2023;">{{ failed }}</div>
+      <div class="lbl">Failed</div>
+    </td>
+    <td style="width:25%;border-top:3pt solid #f8b324;">
+      <div class="num" style="color:#856404;">{{ no_result }}</div>
+      <div class="lbl">No Result</div>
+    </td>
+  </tr>
+</table>
+
+<!-- =================== 2. VERDICT DISTRIBUTION =================== -->
+<h2>2. Verdict Distribution</h2>
+
+<h3>2.1 Overall</h3>
+<table class="bar">
+  <tr>
+    {% if total %}
+      {% if passed %}<td class="bar-pass"  style="width:{% widthratio passed   total 100 %}%;"></td>{% endif %}
+      {% if failed %}<td class="bar-fail"  style="width:{% widthratio failed   total 100 %}%;"></td>{% endif %}
+      {% if no_result %}<td class="bar-nores" style="width:{% widthratio no_result total 100 %}%;"></td>{% endif %}
+    {% endif %}
+  </tr>
+</table>
+<table style="margin-top:4pt;border:none;">
+  <tr>
+    <td style="border:none;width:33%;"><span class="pill pill-Passed">Passed: {{ passed }}</span></td>
+    <td style="border:none;width:33%;"><span class="pill pill-Failed">Failed: {{ failed }}</span></td>
+    <td style="border:none;width:33%;"><span class="pill pill-NoResult">No Result: {{ no_result }}</span></td>
+  </tr>
+</table>
+
+<h3>2.2 By Module</h3>
+<table>
+  <thead>
+    <tr>
+      <th>Module</th>
+      <th class="right" style="width:50pt;">Passed</th>
+      <th class="right" style="width:50pt;">Failed</th>
+      <th class="right" style="width:60pt;">No Result</th>
+      <th>Status</th>
+      <th>Distribution</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for m in modules %}
+    {% with m_total=m.passed|add:m.failed|add:m.no_result %}
+    <tr>
+      <td>{{ m.module|default:"-" }}</td>
+      <td class="right">{{ m.passed }}</td>
+      <td class="right">{{ m.failed }}</td>
+      <td class="right">{{ m.no_result }}</td>
+      <td>
+        {% if m.failed > 0 %}<span class="pill pill-R">R - Negative</span>
+        {% elif m.no_result > 0 %}<span class="pill pill-Y">Y - With Restrictions</span>
+        {% else %}<span class="pill pill-G">G - Positive</span>{% endif %}
+      </td>
+      <td>
+        <table class="bar">
+          <tr>
+            {% if m_total %}
+              {% if m.passed    %}<td class="bar-pass"  style="width:{% widthratio m.passed    m_total 100 %}%;"></td>{% endif %}
+              {% if m.failed    %}<td class="bar-fail"  style="width:{% widthratio m.failed    m_total 100 %}%;"></td>{% endif %}
+              {% if m.no_result %}<td class="bar-nores" style="width:{% widthratio m.no_result m_total 100 %}%;"></td>{% endif %}
+            {% endif %}
+          </tr>
+        </table>
+      </td>
+    </tr>
+    {% endwith %}
+    {% empty %}
+    <tr><td colspan="6" class="center muted">No modules.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<div class="page-break"></div>
+
+<!-- =================== 3. MODULE STATUS =================== -->
+<h2>3. Module Release Status</h2>
+<p>Release status per module (R = Negative, Y = With Restrictions, G = Positive).</p>
+<table>
+  <thead>
+    <tr>
+      <th>Module</th>
+      <th class="right" style="width:50pt;">Passed</th>
+      <th class="right" style="width:50pt;">Failed</th>
+      <th class="right" style="width:60pt;">No Result</th>
+      <th>Status</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for m in modules %}
+    <tr>
+      <td>{{ m.module|default:"-" }}</td>
+      <td class="right">{{ m.passed }}</td>
+      <td class="right">{{ m.failed }}</td>
+      <td class="right">{{ m.no_result }}</td>
+      <td>
+        {% if m.failed > 0 %}R &mdash; Negative
+        {% elif m.no_result > 0 %}Y &mdash; With Restrictions
+        {% else %}G &mdash; Positive{% endif %}
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="5" class="center muted">No modules.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+<!-- =================== 4. DOCUMENT INFO =================== -->
+<h2>4. Document Information</h2>
+<table>
+  <tbody>
+    <tr><td style="width:160pt;font-weight:bold;">Product</td><td>System Test Plan</td></tr>
+    <tr><td style="font-weight:bold;">Version</td><td>1.0</td></tr>
+    <tr><td style="font-weight:bold;">Document State</td><td>Released</td></tr>
+    <tr><td style="font-weight:bold;">Filing</td><td>HEP:SCM: /Eng_System/60_Test/10_Planning/&lt;Project&gt;SYS-TP.docx</td></tr>
+    <tr><td style="font-weight:bold;">Test Level</td><td>SYS.5 &mdash; System Qualification Test (VDA Automotive SPICE)</td></tr>
+    <tr><td style="font-weight:bold;">Test Environments</td><td>SIL &mdash; HIL &mdash; Vehicle (VIL)</td></tr>
+    <tr><td style="font-weight:bold;">Total Requirements</td><td>{{ total }}</td></tr>
+    <tr><td style="font-weight:bold;">Passed</td><td>{{ passed }}</td></tr>
+    <tr><td style="font-weight:bold;">Failed</td><td>{{ failed }}</td></tr>
+    <tr><td style="font-weight:bold;">No Result</td><td>{{ no_result }}</td></tr>
+    <tr><td style="font-weight:bold;">Overall Release Status</td>
+      <td>
+        {% if overall_status == 'G' %}<span class="status status-G">G &mdash; Positive</span>
+        {% elif overall_status == 'Y' %}<span class="status status-Y">Y &mdash; With Restrictions</span>
+        {% else %}<span class="status status-R">R &mdash; Negative</span>{% endif %}
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<!-- =================== 5. TEST ROLES =================== -->
+<h2>5. Test Roles &amp; Responsibilities</h2>
+<table>
+  <thead>
+    <tr><th style="width:40%;">Role</th><th style="width:20%;">Abbreviation</th><th>Responsibility</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>System Test Manager</td><td>SYSTM</td><td>Plan, monitor and report System Qualification Test</td></tr>
+    <tr><td>Software Test Manager</td><td>SWTM</td><td>Plan and execute software-level tests</td></tr>
+    <tr><td>Electronics Test Manager</td><td>EETM</td><td>Plan and execute electronics component tests</td></tr>
+    <tr><td>Mechanics Test Manager</td><td>METM</td><td>Plan and execute mechanics component tests</td></tr>
+    <tr><td>Customer Project Manager</td><td>CPM</td><td>Customer interface and release approval</td></tr>
+    <tr><td>Project Feature Owner</td><td>PFO</td><td>Define and prioritize feature scope</td></tr>
+    <tr><td>Quality Manager Project</td><td>QMP</td><td>Quality assurance and compliance</td></tr>
+    <tr><td>Functions Test Manager</td><td>Functions TM</td><td>Plan and execute functional integration tests</td></tr>
+  </tbody>
+</table>
+
+<!-- =================== 6. REGRESSION SCOPE =================== -->
+<h2>6. Regression Test Scope</h2>
+<p>Standard regression test scope for project milestones and product releases (ref. VDA Automotive SPICE SYS.5).</p>
+<table>
+  <thead>
+    <tr><th style="width:22%;">Test Topic</th><th style="width:20%;">Environment</th><th>Scope</th><th style="width:18%;">Timing</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Software</td><td>SWCT, SIL, HIL</td><td>Continuous Integration &amp; Validation (CI/CV) &mdash; SW Factory</td><td>All SW versions (24/7)</td></tr>
+    <tr><td>System</td><td>HIL</td><td>Automation &mdash; System Test Factory (STF/ATRT)</td><td>All SW versions (24/7)</td></tr>
+    <tr><td>System Interfaces / Design</td><td>HIL</td><td>Check all interfaces &mdash; SW Factory + STF</td><td>All MLCx &gt; MLC50</td></tr>
+    <tr><td>System Base Functions</td><td>HIL / Vehicle</td><td>L0 Automation (FAME) + manual &mdash; Regression marked TCs</td><td>All MLCx &gt; MLC50</td></tr>
+    <tr><td>Diagnostics, BUS, Failsafe</td><td>HIL (Vector)</td><td>General test spec + project enhancements (CVS scope)</td><td>Product releases</td></tr>
+    <tr><td>Control Functions (ABS, ESC...)</td><td>HIL (IPG) / Vehicle</td><td>"Short vehicle test" + L0 Automation</td><td>Product releases</td></tr>
+    <tr><td>Safety Requirements</td><td>SWCT, SIL, HIL, Vehicle</td><td>Regression TCs traced to safety requirements (ASIL A&ndash;D)</td><td>End customer release</td></tr>
+  </tbody>
+</table>
+
+<div class="page-break"></div>
+
+<!-- =================== 7. DETAILED TEST RESULTS =================== -->
+<h2>7. Detailed Test Results</h2>
+<p>{{ total }} requirement(s) listed below.</p>
+<table>
+  <thead>
+    <tr>
+      <th style="width:22pt;">#</th>
+      <th style="width:60pt;">ID</th>
+      <th>Name</th>
+      <th style="width:80pt;">Module</th>
+      <th style="width:65pt;">Verdict</th>
+      <th>Comments</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for r in results %}
+    <tr>
+      <td>{{ forloop.counter }}</td>
+      <td><a href="{{ r.url }}">{{ r.str_req_sdd_id }}</a></td>
+      <td>{{ r.name|default:"-" }}</td>
+      <td>{{ r.module|default:"-" }}</td>
+      <td>
+        {% if r.verdict == 'Passed' %}<span class="pill pill-Passed">Passed</span>
+        {% elif r.verdict == 'Failed' %}<span class="pill pill-Failed">Failed</span>
+        {% else %}<span class="pill pill-NoResult">{{ r.verdict|default:"-" }}</span>{% endif %}
+      </td>
+      <td>{{ r.comments|default:"-" }}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="6" class="center muted">No test results found.</td></tr>
+    {% endfor %}
+  </tbody>
+</table>
+
+</body>
+</html>

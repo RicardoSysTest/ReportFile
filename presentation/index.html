@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>App Django: Reporte de Pruebas — Tutorial</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.0.4/dist/reveal.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.0.4/dist/theme/night.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.0.4/plugin/highlight/monokai.css">
+  <style>
+    .reveal pre code { font-size: 0.55em; line-height: 1.3; max-height: 600px; }
+    .reveal h1 { text-transform: none; font-size: 2.2em; }
+    .reveal h2 { text-transform: none; font-size: 1.6em; }
+    .reveal h3 { text-transform: none; font-size: 1.2em; color: #88c0d0; }
+    .reveal section { text-align: left; }
+    .reveal .title-slide { text-align: center; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+    .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 18px; align-items: start; }
+    .badge { display: inline-block; padding: 2px 10px; border-radius: 10px; font-size: 0.7em; font-weight: bold; }
+    .badge-G { background: #2d5a3d; color: #a3e0b5; }
+    .badge-Y { background: #6a5424; color: #f8d77a; }
+    .badge-R { background: #6a2d35; color: #f0a8ad; }
+    .small { font-size: 0.7em; color: #aaa; }
+    .flow { font-family: monospace; font-size: 0.7em; line-height: 1.6; }
+    .check { color: #a3be8c; }
+    .cross { color: #bf616a; }
+    .warn { color: #ebcb8b; }
+    table.compare { font-size: 0.7em; border-collapse: collapse; }
+    table.compare th, table.compare td { padding: 6px 12px; border: 1px solid #444; }
+    table.compare th { background: #3b4252; }
+  </style>
+</head>
+<body>
+  <div class="reveal">
+    <div class="slides">
+
+      <!-- ════════════════════════════════════════════════ -->
+      <!-- 1. PORTADA                                       -->
+      <!-- ════════════════════════════════════════════════ -->
+      <section class="title-slide">
+        <h1>App Django: Reporte de Pruebas</h1>
+        <h3>Cómo construir un dashboard + exportador PDF</h3>
+        <p><br></p>
+        <p class="small">SW Qualification Test Report &mdash; Tutorial paso a paso</p>
+        <p class="small">Junio 2026</p>
+      </section>
+
+      <!-- ════════════════════════════════════════════════ -->
+      <!-- 2. QUÉ HACE LA APP                                -->
+      <!-- ════════════════════════════════════════════════ -->
+      <section>
+        <h2>¿Qué hace esta app?</h2>
+        <p>Ingiere un CSV con resultados de pruebas de software y produce un dashboard con gráficos, tabla filtrable y exportación a HTML y PDF formal.</p>
+        <div class="flow" style="margin-top:30px;">
+          ┌──────────┐    ┌──────────┐    ┌──────────┐    ┌──────────┐
+          │  CSV     │──▶ │  Django  │──▶ │Dashboard │──▶ │  Export  │
+          │ upload   │    │  + pandas│    │ + charts │    │ HTML/PDF │
+          └──────────┘    └──────────┘    └──────────┘    └──────────┘
+        </div>
+        <h3 class="fragment" style="margin-top:40px;">Casos de uso</h3>
+        <ul>
+          <li class="fragment">Resumen ejecutivo de release (G / Y / R)</li>
+          <li class="fragment">Distribución de veredictos por módulo</li>
+          <li class="fragment">Edición de comentarios y veredictos manuales</li>
+          <li class="fragment">Reporte formal para archivo / auditoría</li>
+        </ul>
+      </section>
+
+      <!-- ════════════════════════════════════════════════ -->
+      <!-- 3. ÍNDICE                                        -->
+      <!-- ════════════════════════════════════════════════ -->
+      <section>
+        <h2>Índice</h2>
+        <ol>
+          <li class="fragment">Stack y arquitectura</li>
+          <li class="fragment">Modelo de datos</li>
+          <li class="fragment">Setup paso a paso</li>
+          <li class="fragment">URLs y vistas</li>
+          <li class="fragment">Templates</li>
+          <li class="fragment">Importar CSV</li>
+          <li class="fragment">Dashboard, edición y exports</li>
+          <li class="fragment">El reto del PDF</li>
+          <li class="fragment">Reglas duras de xhtml2pdf</li>
+          <li class="fragment">Próximos pasos</li>
+        </ol>
+      </section>
+
+      <!-- ════════════════════════════════════════════════ -->
+      <!-- 4. STACK                                         -->
+      <!-- ════════════════════════════════════════════════ -->
+      <section>
+        <h2>Stack tecnológico</h2>
+        <div class="two-col">
+          <div>
+            <h3>Backend</h3>
+            <ul>
+              <li><b>Django 4.2+</b> &mdash; framework web</li>
+              <li><b>SQLite</b> &mdash; base de datos (cero config)</li>
+              <li><b>pandas</b> &mdash; lectura de CSV</li>
+              <li><b>xhtml2pdf</b> &mdash; generación de PDF</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Frontend</h3>
+            <ul>
+              <li><b>Bootstrap 5</b> (CDN) &mdash; estilos dashboard</li>
+              <li><b>Chart.js</b> (CDN) &mdash; gráficos en navegador</li>
+              <li>Sin build step, sin npm</li>
+            </ul>
+          </div>
+        </div>
+        <p class="fragment small" style="margin-top:30px;">Decisión clave: xhtml2pdf en lugar de WeasyPrint (este último requiere GTK3 nativo en Windows &mdash; veremos por qué).</p>
+      </section>
+
+      <!-- ════════════════════════════════════════════════ -->
+      <!-- 5. ESTRUCTURA DEL PROYECTO                       -->
+      <!-- ════════════════════════════════════════════════ -->
+      <section>
+        <h2>Estructura del proyecto</h2>
+        <p>Django distingue <b>proyecto</b> (configuración global) de <b>app</b> (funcionalidad).</p>
+        <pre><code class="language-text">29_ReportFile/
+├── manage.py
+├── requirements.txt
+├── db.sqlite3                  # base de datos
+├── sw_test_report/             # ← proyecto Django
+│   ├── settings.py
+│   ├── urls.py
+│   └── wsgi.py
+└── report/                     # ← app Django
+    ├── models.py               # TestResult
+    ├── views.py                # dashboard, import, export, edit
+    ├── forms.py                # TestResultForm
+    ├── urls.py                 # rutas de la app
+    ├── admin.py                # registro admin
+    ├── migrations/             # migraciones generadas
+    └── templates/report/       # HTML + print
+        ├── base.html
+        ├── dashboard.html
+        ├── import.html
+        ├── edit.html
+        ├── report_export.html        # browser
+        └── report_export_print.html  # xhtml2pdf</code></pre>
+      </section>
+
+      <!-- ════════════════════════════════════════════════ -->
+      <!-- 6. SETTINGS.PY                                   -->
+      <!-- ════════════════════════════════════════════════ -->
+      <section>
+        <h2>Configuración mínima (<code>settings.py</code>)</h2>
+        <pre><code class="language-python">INSTALLED_APPS = [
+    'django.contrib.admin',
+    'django.contrib.auth',
+    'django.contrib.contenttypes',
+    'django.contrib.sessions',
+    'django.contrib.messages',
+    'django.contrib.staticfiles',
+    'report',                          # ← nuestra app
+]
+
+DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': BASE_DIR / 'db.sqlite3',
+    }
+}
+
+STATIC_URL = '/static/'
+MEDIA_URL  = '/media/'
+MEDIA_ROOT = BASE_DIR / 'media'</code></pre>
+        <p class="fragment small">Dev-only: <code>DEBUG=True</code>, <code>ALLOWED_HOSTS=['*']</code>, secret key en texto plano.</p>
+      </section>
+
+      <!-- ════════════════════════════════════════════════ -->
+      <!-- 7. MODELO DE DATOS                               -->
+      <!-- ════════════════════════════════════════════════ -->
+      <section>
+        <h2>El modelo <code>TestResult</code></h2>
+        <p>Una sola tabla &mdash; cada fila es un requisito de prueba.</p>
+        <pre><code class="language-python">class TestResult(models.Model):
+    VERDICT_CHOICES = [
+        ('Passed',   'Passed'),
+        ('Failed',   'Failed'),
+        ('NoResult', 'NoResult'),
+    ]
+    project_area         = CharField(max_length=200, blank=True)
+    str_req_sdd_id       = BigIntegerField()              # PK semántico
+    asil                 = CharField(max_length=200, blank=True)
+    safety_maturity_level= CharField(max_length=200, blank=True)
+    state                = CharField(max_length=200, blank=True)
+    module_id            = BigIntegerField(blank=True, null=True)
+    module               = CharField(max_length=200, blank=True)
+    component            = CharField(max_length=200, blank=True)
+    url                  = URLField(max_length=500, blank=True)
+    project_variants     = CharField(max_length=200, blank=True)
+    pv_restriction       = CharField(max_length=200, blank=True)
+    custom_attribute_1   = CharField(max_length=200, blank=True)
+    requirement_binding  = CharField(max_length=200, blank=True)
+    stakeholder_module_id= CharField(max_length=200, blank=True)
+    stakeholder_module   = CharField(max_length=200, blank=True)
+    name                 = TextField(blank=True)
+    external_type        = CharField(max_length=200, blank=True)
+    verification_criteria= CharField(max_length=500, blank=True)
+    type                 = CharField(max_length=200, blank=True)
+    foreign_id           = CharField(max_length=200, blank=True)
+    verdict              = CharField(max_length=50, choices=VERDICT_CHOICES)
+    comments             = TextField(blank=True)
+
+    class Meta: ordering = ['str_req_sdd_id']</code></pre>
+      </section>
+
+      <!-- ════════════════════════════════════════════════ -->
+      <!-- 8. SETUP                                         -->
+      <!-- ════════════════════════════════════════════════ -->
+      <section>
+        <h2>Setup en 4 comandos</h2>
+        <pre><code class="language-bash"># 1. Instalar dependencias
+pip install -r requirements.txt
+
+# 2. Generar migraciones (crea report/migrations/0001_initial.py)
+python manage.py makemigrations report
+
+# 3. Aplicar migraciones (crea db.sqlite3 con las tablas)
+python manage.py migrate
+
+# 4. Arrancar el servidor de desarrollo
+python manage.py runserver
+# → http://127.0.0.1:8000</code></pre>
+        <p class="fragment" style="margin-top:30px;">El orden importa: <span class="warn">makemigrations antes que migrate</span>, y migrate antes de runserver.</p>
+      </section>
+
+      <!-- ════════════════════════════════════════════════ -->
+      <!-- 9. RUTAS                                         -->
+      <!-- ════════════════════════════════════════════════ -->
+      <section>
+        <h2>URLs y vistas</h2>
+        <div class="two-col">
+          <div>
+            <h3><code>sw_test_report/urls.py</code></h3>
+            <pre><code class="language-python">urlpatterns = [
+    path('admin/', admin.site.urls),
+    path('', include('report.urls')),
+] + static(MEDIA_URL, document_root=MEDIA_ROOT)</code></pre>
+          </div>
+          <div>
+            <h3><code>report/urls.py</code></h3>
+            <pre><code class="language-python">urlpatterns = [
+    path('',                  views.dashboard,    name='dashboard'),
+    path('import/',           views.import_csv,   name='import_csv'),
+    path('edit/&lt;int:pk&gt;/',  views.edit_result,  name='edit_result'),
+    path('export/html/',      views.export_html,  name='export_html'),
+    path('export/pdf/',       views.export_pdf,   name='export_pdf'),
+]</code></pre>
+          </div>
+        </div>
+        <p class="fragment" style="margin-top:20px;"><b>5 rutas</b> en la app + admin. Todas devuelven <code>HttpResponse</code> o render de un template.</p>
+      </section>
+
+      <!-- ════════════════════════════════════════════════ -->
+      <!-- 10. DASHBOARD VIEW                                -->
+      <!-- ════════════════════════════════════════════════ -->
+      <section>
+        <h2>Dashboard: agregaciones y gráficos</h2>
+        <pre><code class="language-python">def dashboard(request):
+    results = TestResult.objects.all()
+    total     = results.count()
+    passed    = results.filter(verdict='Passed').count()
+    failed    = results.filter(verdict='Failed').count()
+    no_result = results.filter(verdict='NoResult').count()
+
+    # Regla de status global: si hay Failed → R, si hay NoResult → Y, si no → G
+    overall_status = 'R' if failed else 'Y' if no_result else 'G'
+
+    # Agregación por módulo (para gráficos)
+    modules = results.values('module').annotate(
+        total     = Count('id'),
+        passed    = Count('id', filter=Q(verdict='Passed')),
+        failed    = Count('id', filter=Q(verdict='Failed')),
+        no_result = Count('id', filter=Q(verdict='NoResult')),
+    )
+
+    # Se serializa a JSON para Chart.js
+    chart_labels    = json.dumps([m['module'] for m in modules])
+    chart_passed    = json.dumps([m['passed']  for m in modules])
+    chart_failed    = json.dumps([m['failed']  for m in modules])
+    chart_no_result = json.dumps([m['no_result'] for m in modules])
+
+    return render(request, 'report/dashboard.html', {...})</code></pre>
+      </section>
+
+      <!-- ════════════════════════════════════════════════ -->
+      <!-- 11. REGLA DE STATUS                              -->
+      <!-- ════════════════════════════════════════════════ -->
+      <section>
+        <h2>La regla de status (G / Y / R)</h2>
+        <p>Una sola función, repetida en <code>dashboard</code> y en los exports. Es el corazón de la app.</p>
+        <pre><code class="language-python">if failed > 0:
+    overall_status = 'R'   # 🔴 negativo
+elif no_result > 0:
+    overall_status = 'Y'   # 🟡 con restricciones
+else:
+    overall_status = 'G'   # 🟢 positivo</code></pre>
+        <div class="three-col" style="margin-top:30px;">
+          <div>
+            <span class="badge badge-R">R &mdash; Negative</span>
+            <p class="small fragment">Algún test falló &mdash; release bloqueado.</p>
+          </div>
+          <div>
+            <span class="badge badge-Y">Y &mdash; With Restrictions</span>
+            <p class="small fragment">Hay tests sin resultado &mdash; release condicional.</p>
+          </div>
+          <div>
+            <span class="badge badge-G">G &mdash; Positive</span>
+            <p class="small fragment">Todos pasaron &mdash; release recomendado.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ════════════════════════════════════════════════ -->
+      <!-- 12. IMPORT CSV                                   -->
+      <!-- ════════════════════════════════════════════════ -->
+      <section>
+        <h2>Importar CSV (<code>import_csv</code>)</h2>
+        <pre><code class="language-python">def import_csv(request):
+    if request.method == 'POST' and request.FILES.get('csv_file'):
+        csv_file = request.FILES['csv_file']
+        df = pd.read_csv(csv_file).where(pd.notnull(df), None)
+
+        TestResult.objects.all().delete()  # ⚠️ wipe total
+
+        for _, row in df.iterrows():
+            TestResult.objects.create(
+                str_req_sdd_id = int(row['STR/REQ/SDD ID']),
+                verdict        = str(row.get('Verdict', '') or ''),
+                # ... 18 campos más
+            )
+        messages.success(request, f'{count} records imported.')
+        return redirect('dashboard')
+    return render(request, 'report/import.html')</code></pre>
+        <p class="fragment warn" style="margin-top:20px;"><b>Tradeoff importante</b>: <code>.delete()</code> reemplaza toda la tabla en cada import. No hay merge.</p>
+      </section>
+
+      <!-- ════════════════════════════════════════════════ -->
+      <!-- 13. EDITAR REGISTROS                             -->
+      <!-- ════════════════════════════════════════════════ -->
+      <section>
+        <h2>Edición manual: solo veredicto + comentarios</h2>
+        <p>El CSV es read-only después de importar; la edición es para que el tester refine el veredicto o agregue contexto.</p>
+        <div class="two-col">
+          <div>
+            <h3>Form (<code>forms.py</code>)</h3>
+            <pre><code class="language-python">class TestResultForm(forms.ModelForm):
+    class Meta:
+        model  = TestResult
+        fields = ['verdict', 'comments']   # solo 2
+        widgets = {
+            'verdict':  forms.Select(attrs={'class': 'form-select'}),
+            'comments': forms.Textarea(attrs={'rows': 3}),
+        }</code></pre>
+          </div>
+          <div>
+            <h3>View</h3>
+            <pre><code class="language-python">def edit_result(request, pk):
+    result = get_object_or_404(TestResult, pk=pk)
+    if request.method == 'POST':
+        form = TestResultForm(request.POST, instance=result)
+        if form.is_valid():
+            form.save()
+            return redirect('dashboard')
+    else:
+        form = TestResultForm(instance=result)
+    return render(request, 'report/edit.html',
+                  {'form': form, 'result': result})</code></pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- ════════════════════════════════════════════════ -->
+      <!-- 14. EXPORT HTML                                  -->
+      <!-- ════════════════════════════════════════════════ -->
+      <section>
+        <h2>Exportar HTML</h2>
+        <p>El más simple: reutiliza el mismo contexto que el dashboard, marca <code>is_export=True</code>, renderiza <code>report_export.html</code>.</p>
+        <pre><code class="language-python">def export_html(request):
+    results = TestResult.objects.all()
+    # ... mismas agregaciones que dashboard ...
+    return render(request, 'report/report_export.html', {
+        ...,
+        'is_export': True,   # oculta botones de edit
+    })</code></pre>
+        <p class="fragment" style="margin-top:20px;">El template tiene un <code>@media print</code> que expande el acordeón automáticamente cuando se imprime desde el navegador &mdash; útil para PDF rápidos sin pasar por xhtml2pdf.</p>
+      </section>
+
+      <!-- ════════════════════════════════════════════════ -->
+      <!-- 15. EXPORT PDF - EL RETO                         -->
+      <!-- ════════════════════════════════════════════════ -->
+      <section>
+        <h2>Exportar PDF: el reto</h2>
+        <div class="two-col">
+          <div>
+            <h3>Opción 1 &mdash; WeasyPrint</h3>
+            <ul>
+              <li>Mejor CSS, @page, headers/footers</li>
+              <li class="cross"><b>Requiere GTK3 nativo en Windows</b></li>
+              <li class="cross">Error: <code>cannot load library 'libgobject-2.0-0'</code></li>
+            </ul>
+          </div>
+          <div>
+            <h3>Opción 2 &mdash; xhtml2pdf (elegida)</h3>
+            <ul>
+              <li class="check">Pure-Python, sin DLLs</li>
+              <li class="check">Funciona en Windows out-of-the-box</li>
+              <li class="warn">CSS3 parcial: no grid, no flex, no <code>:not()</code></li>
+            </ul>
+          </div>
+        </div>
+        <p class="fragment" style="margin-top:30px;">Resultado: un <b>template dedicado solo para PDF</b> (<code>report_export_print.html</code>) que evita todas las features no soportadas.</p>
+      </section>
+
+      <!-- ════════════════════════════════════════════════ -->
+      <!-- 16. CÓDIGO DEL PDF                               -->
+      <!-- ════════════════════════════════════════════════ -->
+      <section>
+        <h2>Cómo se genera el PDF</h2>
+        <pre><code class="language-python">import io
+from xhtml2pdf import pisa
+from django.template.loader import render_to_string
+
+def export_pdf(request):
+    # 1. Mismo contexto que el export HTML
+    results = TestResult.objects.all()
+    # ... total, passed, failed, no_result, overall_status ...
+
+    # 2. Render del template "print-safe"
+    html_string = render_to_string('report/report_export_print.html', context)
+
+    # 3. Conversión HTML → PDF
+    pdf_buffer = io.BytesIO()
+    result = pisa.CreatePDF(
+        src          = html_string,
+        dest         = pdf_buffer,
+        encoding     = 'utf-8',
+        link_callback= _xhtml2pdf_link_callback,   # resuelve /media y CDN
+    )
+    if result.err:
+        return HttpResponse(f'PDF failed: {result.err}', status=500)
+
+    pdf_buffer.seek(0)
+    response = HttpResponse(pdf_buffer.getvalue(), content_type='application/pdf')
+    response['Content-Disposition'] = 'attachment; filename="report.pdf"'
+    return response</code></pre>
+      </section>
+
+      <!-- ════════════════════════════════════════════════ -->
+      <!-- 17. REGLAS DURAS DE xhtml2pdf                    -->
+      <!-- ════════════════════════════════════════════════ -->
+      <section>
+        <h2>Reglas duras de xhtml2pdf 0.2.17</h2>
+        <table class="compare">
+          <tr>
+            <th>✅ Funciona</th>
+            <th>❌ Falla</th>
+          </tr>
+          <tr>
+            <td>Tablas con border, padding, bgcolor</td>
+            <td><code>display: grid</code> &mdash; ignorado</td>
+          </tr>
+          <tr>
+            <td><code>@page { size: A4; margin: ... }</code></td>
+            <td><code>display: flex</code> &mdash; ignorado</td>
+          </tr>
+          <tr>
+            <td><code>page-break-after: always</code></td>
+            <td><code>:not([attr])</code> &mdash; <i>parse error</i></td>
+          </tr>
+          <tr>
+            <td>Times-Roman / Helvetica (built-in)</td>
+            <td><code>letter-spacing: 0.05em</code> &mdash; <i>not a float</i></td>
+          </tr>
+          <tr>
+            <td>Inline <code>&lt;a href&gt;</code></td>
+            <td>Bootstrap 5.3 CDN &mdash; trae <code>:not()</code></td>
+          </tr>
+          <tr>
+            <td>Charts.js <code>&lt;canvas&gt;</code> &mdash; vacío</td>
+            <td><code>transform: rotate()</code></td>
+          </tr>
+        </table>
+        <p class="fragment small" style="margin-top:20px;">El template print tiene <b>cero</b> dependencias de CDN: ni Bootstrap, ni Chart.js. Todo inline.</p>
+      </section>
+
+      <!-- ════════════════════════════════════════════════ -->
+      <!-- 18. ANATOMÍA DEL TEMPLATE PRINT                  -->
+      <!-- ════════════════════════════════════════════════ -->
+      <section>
+        <h2>Anatomía del template "formal"</h2>
+        <p>El PDF imita la estructura de un reporte de laboratorio:</p>
+        <ol>
+          <li class="fragment"><b>Página de título</b> &mdash; banner de clasificación, título centrado, badge de status, tabla de control de documento</li>
+          <li class="fragment"><b>Front matter</b> &mdash; historial de revisiones, lista de distribución, glosario de abreviaturas</li>
+          <li class="fragment"><b>Resumen ejecutivo</b> &mdash; párrafo justificado con el veredicto embebido</li>
+          <li class="fragment"><b>Tablas de resultados</b> &mdash; sumario, distribución por módulo, detalle</li>
+          <li class="fragment"><b>Aprobaciones</b> &mdash; bloque de firmas (Prepared/Reviewed/QA/Approved)</li>
+        </ol>
+        <p class="fragment" style="margin-top:20px;">Todo en <b>Times-Roman serif</b>, tablas con bordes negros 0.5pt, captions "Table N: …" arriba de cada tabla.</p>
+      </section>
+
+      <!-- ════════════════════════════════════════════════ -->
+      <!-- 19. LIMITACIONES CONOCIDAS                       -->
+      <!-- ════════════════════════════════════════════════ -->
+      <section>
+        <h2>Lo que <b>no</b> tiene el PDF (y por qué)</h2>
+        <p>xhtml2pdf 0.2.17 no soporta <i>running page numbers</i>:</p>
+        <ul>
+          <li class="cross">No hay <code>&lt;pdf:pagefooter&gt;</code> en esta versión</li>
+          <li class="cross">No hay CSS3 <code>@bottom-center</code> margin box</li>
+          <li class="cross"><code>&lt;pdf:pagenumber/&gt;</code> solo renderiza donde se coloca</li>
+        </ul>
+        <h3 style="margin-top:30px;">Opciones para añadir "Page X of Y":</h3>
+        <ol>
+          <li class="fragment">Post-procesar el PDF con <b>PyPDF2</b> o <b>PyMuPDF</b> (~20 líneas)</li>
+          <li class="fragment">Volver a <b>WeasyPrint</b> (instalando GTK3 runtime, ~100 MB)</li>
+          <li class="fragment">Dejarlo así &mdash; muchos reportes formales no lo requieren</li>
+        </ol>
+      </section>
+
+      <!-- ════════════════════════════════════════════════ -->
+      <!-- 20. OTRO BUG LATENTE                             -->
+      <!-- ════════════════════════════════════════════════ -->
+      <section>
+        <h2>Bug latente que se debe corregir</h2>
+        <p><code>views.py</code> no importa <code>Q</code> en el scope del módulo:</p>
+        <pre><code class="language-python"># En dashboard() — funciona con un workaround feo
+Count('id', filter=__import__('django.db.models', fromlist=['Q']).Q(verdict='Passed'))
+
+# En export_html() — falla con NameError si alguien lo llama
+Count('id', filter=Q(verdict='Passed'))   # 💥</code></pre>
+        <p class="fragment warn" style="margin-top:20px;">El <code>dashboard</code> workaround enmascara el problema. <code>export_html</code> revienta la primera vez que se invoca.</p>
+        <p class="fragment" style="margin-top:20px;"><b>Fix</b>: agregar al inicio del archivo y eliminar el <code>__import__</code>:</p>
+        <pre class="fragment"><code class="language-python">from django.db.models import Count, Q</code></pre>
+      </section>
+
+      <!-- ════════════════════════════════════════════════ -->
+      <!-- 21. AGENTS.MD                                    -->
+      <!-- ════════════════════════════════════════════════ -->
+      <section>
+        <h2>Por qué escribimos <code>AGENTS.md</code></h2>
+        <p>Es el manual de a bordo para futuras sesiones de IA / humanos que abran este repo.</p>
+        <ul>
+          <li class="fragment">Comandos exactos para correr el proyecto</li>
+          <li class="fragment">Rutas y nombres canónicos (qué template está activo)</li>
+          <li class="fragment">El bug latente de <code>Q</code> (arriba)</li>
+          <li class="fragment">Las 21 columnas exactas del CSV</li>
+          <li class="fragment">Que la app borra la tabla en cada import</li>
+          <li class="fragment">Lo que <b>no</b> está configurado (tests, lint, CI, .gitignore)</li>
+        </ul>
+        <p class="fragment small" style="margin-top:30px;">Una línea gana su lugar solo si responde "¿un agente se perdería sin ella?".</p>
+      </section>
+
+      <!-- ════════════════════════════════════════════════ -->
+      <!-- 22. PRÓXIMOS PASOS                               -->
+      <!-- ════════════════════════════════════════════════ -->
+      <section>
+        <h2>Próximos pasos</h2>
+        <div class="two-col">
+          <div>
+            <h3>Corto plazo</h3>
+            <ul>
+              <li>Fix del import de <code>Q</code></li>
+              <li>Números de página en el PDF (PyPDF2)</li>
+              <li>Confirmación antes del <code>.delete()</code> en import</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Mediano plazo</h3>
+            <ul>
+              <li>Tests: <code>TestResult</code> import, regla de status</li>
+              <li>Auth: solo editores pueden cambiar verdicts</li>
+              <li>CI: GitHub Actions con SQLite + flake8</li>
+              <li>Migrar a PostgreSQL</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ════════════════════════════════════════════════ -->
+      <!-- 23. CIERRE                                       -->
+      <!-- ════════════════════════════════════════════════ -->
+      <section class="title-slide">
+        <h1>¿Preguntas?</h1>
+        <p><br></p>
+        <p class="small">Repo: <code>D:\29_ReportFile</code></p>
+        <p class="small">Presentación: <code>presentation/index.html</code></p>
+        <p class="small" style="margin-top:40px;">Built with Django + xhtml2pdf + paciencia con CSS</p>
+      </section>
+
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.0.4/dist/reveal.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.0.4/plugin/highlight/highlight.js"></script>
+  <script>
+    Reveal.initialize({
+      hash: true,
+      plugins: [RevealHighlight],
+      slideNumber: 'c/t',
+      showSlideNumber: 'all'
+    });
+  </script>
+</body>
+</html>

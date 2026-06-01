@@ -148,8 +148,22 @@ def export_html(request):
     return render(request, 'report/report_export.html', context)
 
 
+def _xhtml2pdf_link_callback(uri, rel):
+    import os
+    from django.conf import settings
+    if uri.startswith(('http://', 'https://', 'data:')):
+        return uri
+    if settings.MEDIA_ROOT and uri.startswith(settings.MEDIA_URL):
+        path = os.path.join(settings.MEDIA_ROOT, uri.replace(settings.MEDIA_URL, '', 1).lstrip('/'))
+        if os.path.isfile(path):
+            return path
+    static_root = settings.STATIC_ROOT or settings.BASE_DIR
+    return os.path.join(static_root, uri.lstrip('/'))
+
+
 def export_pdf(request):
     from django.template.loader import render_to_string
+    from xhtml2pdf import pisa
     results = TestResult.objects.all()
     total = results.count()
     passed = results.filter(verdict='Passed').count()
@@ -170,12 +184,17 @@ def export_pdf(request):
         'overall_status': overall_status,
         'is_export': True,
     }
-    html_string = render_to_string('report/report_export.html', context)
-    try:
-        from weasyprint import HTML
-        pdf_file = HTML(string=html_string).write_pdf()
-        response = HttpResponse(pdf_file, content_type='application/pdf')
-        response['Content-Disposition'] = 'attachment; filename="SW_Qualification_Test_Report.pdf"'
-        return response
-    except ImportError:
-        return HttpResponse("WeasyPrint not installed. Run: pip install weasyprint", status=500)
+    html_string = render_to_string('report/report_export_print.html', context)
+    pdf_buffer = io.BytesIO()
+    result = pisa.CreatePDF(
+        src=html_string,
+        dest=pdf_buffer,
+        encoding='utf-8',
+        link_callback=_xhtml2pdf_link_callback,
+    )
+    if result.err:
+        return HttpResponse(f'PDF generation failed: {result.err}', status=500)
+    pdf_buffer.seek(0)
+    response = HttpResponse(pdf_buffer.getvalue(), content_type='application/pdf')
+    response['Content-Disposition'] = 'attachment; filename="SW_Qualification_Test_Report.pdf"'
+    return response

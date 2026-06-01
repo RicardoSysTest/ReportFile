@@ -16,7 +16,7 @@ Then open http://127.0.0.1:8000
 2. **Dashboard** — View charts, status frame, and full data table with filters
 3. **Edit** — Click Edit on any row to update Verdict and Comments
 4. **Export HTML** — Download static HTML report
-5. **Export PDF** — Download PDF (requires WeasyPrint: pip install weasyprint)
+5. **Export PDF** — Download PDF (uses xhtml2pdf; no extra system libs needed)
 
 ## Status Legend
 - 🟢 G — Available with positive results (all Passed)
